@@ -96,22 +96,31 @@
   .btn.danger:hover{background:#fbe9e7;}
   .btn.small{padding:6px 10px; font-size:0.8rem;}
 
-  .med-grid{display:grid; grid-template-columns:1fr; gap:12px;}
-  .med-card{
-    position:relative; overflow:hidden;
-    border:1px solid var(--line); border-radius:14px; padding:14px 16px 14px 20px;
-    background:#fff;
-    display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;
+  .med-list{display:flex; flex-direction:column; gap:8px;}
+  .med-item{
+    position:relative; border:1px solid var(--line); border-radius:12px; background:#fff; overflow:hidden;
   }
-  .med-card::before{
-    content:""; position:absolute; left:0; top:0; bottom:0; width:6px; background:var(--ok-ink); opacity:0.55;
+  .med-item::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--ok-ink); opacity:0.55;
   }
-  .med-card.status-alert::before{background:var(--alert-ink); opacity:0.8;}
-  .med-card.status-bundle::before{background:var(--warn-ink); opacity:0.8;}
-  .med-card.status-alert{background:#fffaf9;}
-  .med-card.status-bundle{background:#fffcf6;}
-  .med-main{flex:1; min-width:220px;}
-  .med-name{font-weight:700; font-size:1.02rem;}
+  .med-item.status-alert::before{background:var(--alert-ink); opacity:0.85;}
+  .med-item.status-bundle::before{background:var(--warn-ink); opacity:0.85;}
+  .med-item.status-alert{background:#fffaf9;}
+  .med-item.status-bundle{background:#fffcf6;}
+
+  .med-row{
+    display:flex; align-items:center; gap:8px; padding:12px 12px 12px 16px; cursor:pointer; user-select:none;
+  }
+  .med-row .row-name{flex:1 1 auto; min-width:0; font-weight:600; font-size:0.92rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .row-stat{text-align:right; flex:0 0 auto; white-space:nowrap;}
+  .row-stat .num{font-weight:700; font-size:0.88rem;}
+  .row-stat .lbl{font-size:0.66rem; color:var(--muted);}
+  .med-row .chev{color:var(--muted); font-size:0.7rem; transition:transform .15s; flex:0 0 auto;}
+  .med-item.expanded .chev{transform:rotate(90deg);}
+
+  .med-detail{border-top:1px solid var(--line); padding:14px 16px 14px 18px; display:none;}
+  .med-item.expanded .med-detail{display:block;}
+
   .med-tag{
     display:inline-block; font-size:0.7rem; font-weight:600; letter-spacing:0.02em;
     text-transform:uppercase; color:var(--muted); background:#eef1f0; border-radius:6px;
@@ -124,10 +133,6 @@
   .stock-bar-fill{height:100%; border-radius:4px; background:var(--ok-ink); transition:width .2s;}
   .stock-bar-fill.warn{background:var(--warn-ink);}
   .stock-bar-fill.alert{background:var(--alert-ink);}
-  .med-stats{display:flex; gap:18px; flex-wrap:wrap; min-width:220px;}
-  .stat{text-align:left;}
-  .stat .num{font-size:1.25rem; font-weight:700;}
-  .stat .lbl{font-size:0.75rem; color:var(--muted);}
   .badge{
     display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:20px; font-size:0.78rem; font-weight:600;
   }
@@ -135,7 +140,7 @@
   .badge.ok{background:var(--ok-bg); color:var(--ok-ink);}
   .badge.warn{background:var(--warn-bg); color:var(--warn-ink);}
   .badge.alert{background:var(--alert-bg); color:var(--alert-ink);}
-  .med-actions{display:flex; gap:8px; flex-wrap:wrap;}
+  .med-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;}
 
   .empty-state{
     color:var(--muted); font-size:0.92rem; padding:34px 16px; text-align:center;
@@ -196,7 +201,10 @@
   <details class="info">
     <summary>ℹ️ Come funziona</summary>
     <div class="info-body">
-      <p><strong>Calcolo automatico:</strong> per ogni farmaco inserisci la scorta attuale e la data a cui si riferisce. Il tool calcola da solo, ogni volta che lo apri, quanti giorni di scorta restano in base alla posologia (dose × assunzioni al giorno) — non serve scalare le dosi manualmente giorno per giorno.</p>
+      <p><strong>Calcolo automatico:</strong> per ogni farmaco inserisci la scorta attuale e la data a cui si riferisce. Il tool calcola da solo, ogni volta che lo apri, quanti giorni di scorta restano in base alla posologia (dose × assunzioni) — non serve scalare le dosi manualmente giorno per giorno.</p>
+      <p><strong>Somministrazioni settimanali:</strong> per farmaci come il Mounjaro, imposta "Ogni" su Settimana e indica quante assunzioni a settimana — il calcolo dei giorni di copertura tiene conto automaticamente della cadenza.</p>
+      <p><strong>Elenco farmaci:</strong> la lista mostra solo nome, scorta e giorni di copertura, ordinata dal farmaco più urgente. Tocca una riga per aprire il dettaglio completo (posologia, note, azioni).</p>
+      <p><strong>Reintegro:</strong> quando ritiri una nuova confezione in farmacia, usa "Reintegro" nel dettaglio del farmaco e indica solo la quantità ritirata — verrà sommata automaticamente a quanto risulta ancora presente, senza bisogno di ricalcolare la scorta totale a mano.</p>
       <p><strong>Promemoria singolo:</strong> ogni farmaco genera un avviso quando i suoi giorni residui scendono sotto la soglia impostata (default 14 giorni).</p>
       <p><strong>Farmaci associati:</strong> puoi collegare un farmaco "associato" a un farmaco "principale" (es. stesso gruppo terapeutico, stessa ricetta). Quando il principale raggiunge la sua soglia (es. 14gg), il tool include nello stesso promemoria anche gli associati che hanno una scorta residua entro soglia + margine (default 5gg, quindi 19gg). Un associato con più margine di così non viene incluso, ma verrà comunque segnalato singolarmente quando arriverà lui stesso a 14gg.</p>
       <p><strong>Dati:</strong> tutto resta salvato solo nel browser in cui apri questo file (localStorage), nulla viene inviato altrove. Usa "Esporta backup" regolarmente per avere una copia dei dati (es. per spostarli su un altro computer o come backup).</p>
@@ -207,7 +215,7 @@
 
   <div class="section">
     <h2>Farmaci <span class="hint">scorte e stato riordino</span></h2>
-    <div class="med-grid" id="medGrid"></div>
+    <div class="med-list" id="medGrid"></div>
   </div>
 
   <button class="fab no-print" id="btnAddMed" aria-label="Aggiungi farmaco" title="Aggiungi farmaco">+</button>
@@ -230,11 +238,18 @@
       </div>
       <div>
         <label>Dose per assunzione (in unità)</label>
-        <input type="number" id="fDose" min="0" step="0.5" required placeholder="es. 1">
+        <input type="number" id="fDose" min="0" step="any" required placeholder="es. 1">
       </div>
       <div>
-        <label>Assunzioni al giorno</label>
-        <input type="number" id="fFrequenza" min="0" step="0.5" required placeholder="es. 2">
+        <label>Assunzioni</label>
+        <input type="number" id="fFreqValore" min="0" step="any" required placeholder="es. 2">
+      </div>
+      <div>
+        <label>Ogni</label>
+        <select id="fFreqUnita">
+          <option value="giorno">Giorno</option>
+          <option value="settimana">Settimana</option>
+        </select>
       </div>
       <div>
         <label>Unità per confezione (opzionale)</label>
@@ -363,6 +378,32 @@
 
   var data = loadData();
 
+  // Migra i farmaci dal vecchio schema (frequenza = assunzioni/giorno, con
+  // eventuali decimali tipo 0.142857 per le somministrazioni settimanali)
+  // al nuovo schema esplicito freqValore + freqUnita ("giorno"|"settimana").
+  function migrateMed(m){
+    if(m.freqValore === undefined && m.frequenza !== undefined){
+      var f = parseFloat(m.frequenza) || 0;
+      // 1/7 ≈ 0.142857: riconosciamo il vecchio "trucco" settimanale e lo
+      // convertiamo in "1 volta a settimana" invece di lasciarlo com'è.
+      if(f > 0 && Math.abs(f - (1/7)) < 0.001){
+        m.freqValore = 1;
+        m.freqUnita = "settimana";
+      } else {
+        m.freqValore = f;
+        m.freqUnita = "giorno";
+      }
+      delete m.frequenza;
+    }
+    if(!m.freqUnita) m.freqUnita = "giorno";
+    return m;
+  }
+
+  function migrateData(d){
+    if(d.medications) d.medications.forEach(migrateMed);
+    return d;
+  }
+
   function loadData(){
     try{
       var raw = localStorage.getItem(STORAGE_KEY);
@@ -370,7 +411,7 @@
       var parsed = JSON.parse(raw);
       if(!parsed.settings) parsed.settings = defaultData.settings;
       if(!parsed.medications) parsed.medications = [];
-      return parsed;
+      return migrateData(parsed);
     }catch(e){
       console.warn("Impossibile leggere i dati salvati, riparto da zero.", e);
       return JSON.parse(JSON.stringify(defaultData));
@@ -412,8 +453,22 @@
     return d.toLocaleDateString("it-IT", {day:"2-digit", month:"2-digit", year:"numeric"});
   }
 
+  function dailyFreq(med){
+    var v = parseFloat(med.freqValore) || 0;
+    return med.freqUnita === "settimana" ? (v / 7) : v;
+  }
+
+  function freqLabel(med){
+    var v = med.freqValore;
+    var vTxt = (Math.round(v*100)/100) + "";
+    if(med.freqUnita === "settimana"){
+      return vTxt + (v === 1 ? " volta a settimana" : " volte a settimana");
+    }
+    return vTxt + (v === 1 ? " volta al giorno" : " volte al giorno");
+  }
+
   function computeStatus(med){
-    var consumoGiornaliero = (parseFloat(med.dose)||0) * (parseFloat(med.frequenza)||0);
+    var consumoGiornaliero = (parseFloat(med.dose)||0) * dailyFreq(med);
     var dataRif = parseDateInput(med.dataRiferimento);
     var oggi = todayMidnight();
     var giorniTrascorsi = Math.max(0, daysBetween(dataRif, oggi));
@@ -473,7 +528,7 @@
 
     var statuses = getStatuses();
     renderAlerts(statuses);
-    renderMedGrid(statuses);
+    renderMedList(statuses);
     renderPrincipaleOptions();
     saveData();
     maybeNotify(statuses);
@@ -549,7 +604,9 @@
     });
   }
 
-  function renderMedGrid(statuses){
+  var expandedIds = new Set();
+
+  function renderMedList(statuses){
     var grid = document.getElementById("medGrid");
     grid.innerHTML = "";
     if(data.medications.length === 0){
@@ -559,19 +616,34 @@
       if(btnEmptyAdd) btnEmptyAdd.addEventListener("click", function(){ openForm(null); });
       return;
     }
-    data.medications.forEach(function(m){
+
+    // Ordina per giorni di copertura crescenti (i più urgenti prima).
+    // I farmaci con copertura infinita (frequenza 0) vanno in fondo.
+    var ordered = data.medications.slice().sort(function(a,b){
+      var ga = statuses[a.id].calc.giorniResidui;
+      var gb = statuses[b.id].calc.giorniResidui;
+      if(!isFinite(ga) && !isFinite(gb)) return 0;
+      if(!isFinite(ga)) return 1;
+      if(!isFinite(gb)) return -1;
+      return ga - gb;
+    });
+
+    ordered.forEach(function(m){
       var st = statuses[m.id];
-      var card = document.createElement("div");
-      card.className = "med-card" + (st.alertIndividuale ? " status-alert" : (st.alertBundle ? " status-bundle" : ""));
+      var item = document.createElement("div");
+      var statusClass = st.alertIndividuale ? " status-alert" : (st.alertBundle ? " status-bundle" : "");
+      var isOpen = expandedIds.has(m.id);
+      item.className = "med-item" + statusClass + (isOpen ? " expanded" : "");
 
       var tagLabel = m.tipo === "principale" ? "Principale" : (m.tipo === "associato" ? "Associato" : "");
       var subParts = [];
-      subParts.push(m.dose + " " + m.unita + " × " + m.frequenza + "/giorno");
+      subParts.push(m.dose + " " + m.unita + " · " + freqLabel(m));
       if(m.tipo === "associato" && st.principaleNome) subParts.push("collegato a " + st.principaleNome);
       if(m.medico) subParts.push(m.medico);
 
       var giorniResiduiTxt = isFinite(st.calc.giorniResidui) ? Math.floor(st.calc.giorniResidui) : "∞";
-      var scortaTxt = (Math.round(st.calc.scortaResidua*10)/10) + " " + m.unita;
+      var scortaCompactTxt = Math.round(st.calc.scortaResidua*10)/10;
+      var scortaTxt = scortaCompactTxt + " " + m.unita;
       var badgeClass = st.alertIndividuale ? "alert" : (st.alertBundle ? "warn" : "ok");
       var badgeLabel = st.alertIndividuale ? "Da riordinare" : (st.alertBundle ? "Incluso nel gruppo" : "OK");
 
@@ -586,25 +658,32 @@
       pct = Math.max(2, Math.min(100, pct));
       var barClass = badgeClass === "alert" ? "alert" : (badgeClass === "warn" ? "warn" : "");
 
-      card.innerHTML =
-        "<div class='med-main'>" +
-          "<span class='med-name'>" + escapeHtml(m.nome) + "</span>" +
+      var rowHtml =
+        "<div class='med-row' data-toggle='" + m.id + "'>" +
+          "<span class='row-name'>" + escapeHtml(m.nome) + "</span>" +
+          "<div class='row-stat'><div class='num'>" + scortaCompactTxt + "</div><div class='lbl'>scorta</div></div>" +
+          "<div class='row-stat'><div class='num'>" + giorniResiduiTxt + "</div><div class='lbl'>giorni</div></div>" +
+          "<span class='chev'>▶</span>" +
+        "</div>";
+
+      var detailHtml =
+        "<div class='med-detail'>" +
           (tagLabel ? "<span class='med-tag'>" + tagLabel + "</span>" : "") +
+          "<span class='badge " + badgeClass + "' style='margin-left:" + (tagLabel ? "8px" : "0") + ";'>" + badgeLabel + "</span>" +
+          "<div class='med-sub' style='margin-top:8px;'>Scorta stimata oggi: " + scortaTxt + "</div>" +
           "<div class='med-sub'>" + escapeHtml(subParts.join(" · ")) + "</div>" +
           "<div class='med-sub'>Esaurimento stimato: " + fmtDate(st.calc.dataEsaurimento) + "</div>" +
           "<div class='stock-bar'><div class='stock-bar-fill " + barClass + "' style='width:" + pct + "%;'></div></div>" +
-        "</div>" +
-        "<div class='med-stats'>" +
-          "<div class='stat'><div class='num'>" + scortaTxt + "</div><div class='lbl'>scorta stimata oggi</div></div>" +
-          "<div class='stat'><div class='num'>" + giorniResiduiTxt + "</div><div class='lbl'>giorni residui</div></div>" +
-          "<div class='stat'><span class='badge " + badgeClass + "'>" + badgeLabel + "</span></div>" +
-        "</div>" +
-        "<div class='med-actions'>" +
-          "<button class='btn secondary small' data-action='restock' data-id='" + m.id + "'>↻ Segna riordinato</button>" +
-          "<button class='btn ghost small' data-action='edit' data-id='" + m.id + "'>✎ Modifica</button>" +
-          "<button class='btn danger small' data-action='delete' data-id='" + m.id + "'>🗑 Elimina</button>" +
+          (m.note ? "<div class='med-sub'>Note: " + escapeHtml(m.note) + "</div>" : "") +
+          "<div class='med-actions'>" +
+            "<button class='btn secondary small' data-action='reintegra' data-id='" + m.id + "'>+ Reintegro (ritirato in farmacia)</button>" +
+            "<button class='btn ghost small' data-action='edit' data-id='" + m.id + "'>✎ Modifica</button>" +
+            "<button class='btn danger small' data-action='delete' data-id='" + m.id + "'>🗑 Elimina</button>" +
+          "</div>" +
         "</div>";
-      grid.appendChild(card);
+
+      item.innerHTML = rowHtml + detailHtml;
+      grid.appendChild(item);
     });
   }
 
@@ -666,7 +745,8 @@
         document.getElementById("fUnitaAltro").value = m.unita;
       }
       document.getElementById("fDose").value = m.dose;
-      document.getElementById("fFrequenza").value = m.frequenza;
+      document.getElementById("fFreqValore").value = m.freqValore;
+      document.getElementById("fFreqUnita").value = m.freqUnita || "giorno";
       document.getElementById("fConfezione").value = m.confezione || "";
       document.getElementById("fSoglia").value = m.soglia || data.settings.sogliaDefault;
       document.getElementById("fScorta").value = m.scorta;
@@ -701,7 +781,8 @@
       nome: document.getElementById("fNome").value.trim(),
       unita: unita,
       dose: parseFloat(document.getElementById("fDose").value),
-      frequenza: parseFloat(document.getElementById("fFrequenza").value),
+      freqValore: parseFloat(document.getElementById("fFreqValore").value),
+      freqUnita: document.getElementById("fFreqUnita").value,
       confezione: document.getElementById("fConfezione").value ? parseFloat(document.getElementById("fConfezione").value) : null,
       soglia: document.getElementById("fSoglia").value ? parseFloat(document.getElementById("fSoglia").value) : data.settings.sogliaDefault,
       scorta: parseFloat(document.getElementById("fScorta").value),
@@ -719,29 +800,40 @@
 
   document.getElementById("medGrid").addEventListener("click", function(e){
     var btn = e.target.closest("button[data-action]");
-    if(!btn) return;
-    var id = btn.getAttribute("data-id");
-    var action = btn.getAttribute("data-action");
-    if(action === "edit"){
-      openForm(id);
-    } else if(action === "delete"){
-      var m = data.medications.find(function(x){ return x.id === id; });
-      var linked = data.medications.filter(function(x){ return x.principaleId === id; });
-      var msg = "Eliminare \"" + m.nome + "\"?";
-      if(linked.length > 0) msg += " Attenzione: " + linked.length + " farmaco/i associato/i perderanno il collegamento al principale.";
-      if(confirm(msg)){
-        data.medications = data.medications.filter(function(x){ return x.id !== id; });
-        data.medications.forEach(function(x){ if(x.principaleId === id){ x.principaleId = null; x.tipo = "standalone"; } });
+    if(btn){
+      var id = btn.getAttribute("data-id");
+      var action = btn.getAttribute("data-action");
+      if(action === "edit"){
+        openForm(id);
+      } else if(action === "delete"){
+        var m = data.medications.find(function(x){ return x.id === id; });
+        var linked = data.medications.filter(function(x){ return x.principaleId === id; });
+        var msg = "Eliminare \"" + m.nome + "\"?";
+        if(linked.length > 0) msg += " Attenzione: " + linked.length + " farmaco/i associato/i perderanno il collegamento al principale.";
+        if(confirm(msg)){
+          data.medications = data.medications.filter(function(x){ return x.id !== id; });
+          data.medications.forEach(function(x){ if(x.principaleId === id){ x.principaleId = null; x.tipo = "standalone"; } });
+          expandedIds.delete(id);
+          render();
+        }
+      } else if(action === "reintegra"){
+        var med = data.medications.find(function(x){ return x.id === id; });
+        var st = computeStatus(med);
+        var aggiunta = prompt("Quantità ritirata in farmacia da aggiungere alla scorta di \"" + med.nome + "\" (in " + med.unita + "):", "");
+        if(aggiunta === null) return;
+        var val = parseFloat(aggiunta.replace(",", "."));
+        if(isNaN(val) || val < 0){ alert("Valore non valido."); return; }
+        // La nuova scorta = quanto risulta già presente oggi (calcolato) + la confezione appena ritirata.
+        med.scorta = Math.round((st.scortaResidua + val) * 1000) / 1000;
+        med.dataRiferimento = new Date().toISOString().slice(0,10);
         render();
       }
-    } else if(action === "restock"){
-      var med = data.medications.find(function(x){ return x.id === id; });
-      var nuova = prompt("Nuova scorta di \"" + med.nome + "\" (in " + med.unita + "), riferita a oggi:", "");
-      if(nuova === null) return;
-      var val = parseFloat(nuova.replace(",", "."));
-      if(isNaN(val) || val < 0){ alert("Valore non valido."); return; }
-      med.scorta = val;
-      med.dataRiferimento = new Date().toISOString().slice(0,10);
+      return;
+    }
+    var row = e.target.closest(".med-row[data-toggle]");
+    if(row){
+      var toggleId = row.getAttribute("data-toggle");
+      if(expandedIds.has(toggleId)){ expandedIds.delete(toggleId); } else { expandedIds.add(toggleId); }
       render();
     }
   });
@@ -774,7 +866,7 @@
         var st = statuses[m.id];
         var giorni = isFinite(st.calc.giorniResidui) ? Math.floor(st.calc.giorniResidui) : "n/d";
         lines.push((idx+1) + ") " + m.nome);
-        lines.push("   Posologia: " + m.dose + " " + m.unita + " x " + m.frequenza + " volte al giorno");
+        lines.push("   Posologia: " + m.dose + " " + m.unita + ", " + freqLabel(m));
         lines.push("   Scorta residua stimata: " + Math.round(st.calc.scortaResidua*10)/10 + " " + m.unita + " (circa " + giorni + " giorni)");
         if(m.medico) lines.push("   Riferimento: " + m.medico);
         if(m.note) lines.push("   Note: " + m.note);
@@ -832,6 +924,7 @@
         if(confirm("Importare questo backup? I dati attuali salvati in questo browser verranno sovrascritti.")){
           data = imported;
           if(!data.settings) data.settings = defaultData.settings;
+          migrateData(data);
           render();
         }
       }catch(err){
