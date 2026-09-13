@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestione Scorte Farmaci</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2f7d6e">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root{
+    --bg:#f4f6f5;
+    --card:#ffffff;
+    --ink:#1f2d2a;
+    --muted:#5b6b67;
+    --line:#dfe6e3;
+    --accent:#2f7d6e;
+    --accent-dark:#245e53;
+    --ok-bg:#e6f4ee;
+    --ok-ink:#1f7a52;
+    --warn-bg:#fdf1de;
+    --warn-ink:#9a6a13;
+    --alert-bg:#fbe9e7;
+    --alert-ink:#b3401f;
+    --shadow: 0 1px 3px rgba(20,30,28,0.08), 0 1px 2px rgba(20,30,28,0.06);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; padding:0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.45;
+  }
+  .wrap{max-width:980px; margin:0 auto; padding:24px 18px 60px;}
+  h1{font-size:1.5rem; margin:0 0 4px;}
+  .subtitle{color:var(--muted); font-size:0.92rem; margin:0 0 20px;}
+  .today-badge{display:inline-block; background:var(--card); border:1px solid var(--line); border-radius:20px; padding:4px 12px; font-size:0.82rem; color:var(--muted); margin-bottom:18px;}
+
+  .alerts{margin-bottom:22px;}
+  .alert-box{
+    background:var(--alert-bg); color:var(--alert-ink); border:1px solid #f3c8bd;
+    border-radius:10px; padding:14px 16px; margin-bottom:10px; font-size:0.94rem;
+  }
+  .alert-box strong{display:block; margin-bottom:4px; font-size:0.98rem;}
+  .alert-box .why{color:#8a4326; font-size:0.85rem;}
+  .no-alerts{
+    background:var(--ok-bg); color:var(--ok-ink); border:1px solid #bfe3d1;
+    border-radius:10px; padding:14px 16px; font-size:0.94rem;
+  }
+
+  .section{
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:18px 20px; margin-bottom:20px; box-shadow:var(--shadow);
+  }
+  .section h2{font-size:1.05rem; margin:0 0 14px; display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  .section h2 .hint{font-weight:400; font-size:0.8rem; color:var(--muted);}
+
+  .btn{
+    display:inline-flex; align-items:center; gap:6px;
+    background:var(--accent); color:#fff; border:none; border-radius:8px;
+    padding:9px 14px; font-size:0.88rem; cursor:pointer; font-weight:600;
+  }
+  .btn:hover{background:var(--accent-dark);}
+  .btn.secondary{background:#fff; color:var(--accent); border:1px solid var(--accent);}
+  .btn.secondary:hover{background:#eef7f4;}
+  .btn.ghost{background:transparent; color:var(--muted); border:1px solid var(--line);}
+  .btn.ghost:hover{background:#f0f2f1;}
+  .btn.danger{background:#fff; color:#b3401f; border:1px solid #f0b8a8;}
+  .btn.danger:hover{background:#fbe9e7;}
+  .btn.small{padding:6px 10px; font-size:0.8rem;}
+
+  .med-grid{display:grid; grid-template-columns:1fr; gap:12px;}
+  .med-card{
+    border:1px solid var(--line); border-radius:12px; padding:14px 16px;
+    display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;
+  }
+  .med-card.status-alert{border-color:#f0b8a8; background:#fffaf9;}
+  .med-card.status-bundle{border-color:#f2d29a; background:#fffcf6;}
+  .med-main{flex:1; min-width:220px;}
+  .med-name{font-weight:700; font-size:1rem;}
+  .med-tag{
+    display:inline-block; font-size:0.72rem; font-weight:600; letter-spacing:0.02em;
+    text-transform:uppercase; color:var(--muted); background:#eef1f0; border-radius:6px;
+    padding:2px 7px; margin-left:8px; vertical-align:middle;
+  }
+  .med-sub{color:var(--muted); font-size:0.85rem; margin-top:2px;}
+  .med-stats{display:flex; gap:18px; flex-wrap:wrap; min-width:220px;}
+  .stat{text-align:left;}
+  .stat .num{font-size:1.25rem; font-weight:700;}
+  .stat .lbl{font-size:0.75rem; color:var(--muted);}
+  .badge{
+    display:inline-block; padding:4px 10px; border-radius:20px; font-size:0.78rem; font-weight:600;
+  }
+  .badge.ok{background:var(--ok-bg); color:var(--ok-ink);}
+  .badge.warn{background:var(--warn-bg); color:var(--warn-ink);}
+  .badge.alert{background:var(--alert-bg); color:var(--alert-ink);}
+  .med-actions{display:flex; gap:8px; flex-wrap:wrap;}
+
+  .empty-state{color:var(--muted); font-size:0.92rem; padding:10px 2px;}
+
+  form.med-form{display:grid; grid-template-columns:repeat(2,1fr); gap:12px;}
+  form.med-form .full{grid-column:1/-1;}
+  form.med-form label{display:block; font-size:0.82rem; color:var(--muted); margin-bottom:4px;}
+  form.med-form input, form.med-form select, form.med-form textarea{
+    width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px;
+    font-size:0.92rem; font-family:inherit; color:var(--ink); background:#fff;
+  }
+  form.med-form textarea{resize:vertical; min-height:50px;}
+  .form-actions{grid-column:1/-1; display:flex; gap:10px; margin-top:4px;}
+  @media (max-width:640px){ form.med-form{grid-template-columns:1fr;} }
+
+  .settings-row{display:flex; gap:20px; flex-wrap:wrap; align-items:flex-end;}
+  .settings-row .field{min-width:180px;}
+  .settings-row label{display:block; font-size:0.82rem; color:var(--muted); margin-bottom:4px;}
+  .settings-row input{width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-size:0.92rem;}
+
+  #reminderOutput{
+    width:100%; min-height:220px; border:1px solid var(--line); border-radius:8px;
+    padding:12px; font-family: "Courier New", monospace; font-size:0.88rem; white-space:pre-wrap;
+  }
+  .reminder-actions{display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;}
+
+  .backup-row{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+  .hidden{display:none !important;}
+
+  details.info{margin-bottom:20px;}
+  details.info summary{cursor:pointer; font-weight:600; color:var(--accent-dark); padding:6px 0;}
+  details.info .info-body{font-size:0.88rem; color:var(--muted); padding:8px 4px 4px;}
+  details.info .info-body p{margin:0 0 8px;}
+
+  @media print{
+    body *{visibility:hidden;}
+    #printArea, #printArea *{visibility:visible;}
+    #printArea{position:absolute; top:0; left:0; width:100%; padding:20px;}
+    .no-print{display:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Gestione Scorte Farmaci</h1>
+  <p class="subtitle">Tracciamento posologia, scorte e promemoria di riordino — uso personale</p>
+  <span class="today-badge" id="todayBadge"></span>
+
+  <details class="info">
+    <summary>ℹ️ Come funziona</summary>
+    <div class="info-body">
+      <p><strong>Calcolo automatico:</strong> per ogni farmaco inserisci la scorta attuale e la data a cui si riferisce. Il tool calcola da solo, ogni volta che lo apri, quanti giorni di scorta restano in base alla posologia (dose × assunzioni al giorno) — non serve scalare le dosi manualmente giorno per giorno.</p>
+      <p><strong>Promemoria singolo:</strong> ogni farmaco genera un avviso quando i suoi giorni residui scendono sotto la soglia impostata (default 14 giorni).</p>
+      <p><strong>Farmaci associati:</strong> puoi collegare un farmaco "associato" a un farmaco "principale" (es. stesso gruppo terapeutico, stessa ricetta). Quando il principale raggiunge la sua soglia (es. 14gg), il tool include nello stesso promemoria anche gli associati che hanno una scorta residua entro soglia + margine (default 5gg, quindi 19gg). Un associato con più margine di così non viene incluso, ma verrà comunque segnalato singolarmente quando arriverà lui stesso a 14gg.</p>
+      <p><strong>Dati:</strong> tutto resta salvato solo nel browser in cui apri questo file (localStorage), nulla viene inviato altrove. Usa "Esporta backup" regolarmente per avere una copia dei dati (es. per spostarli su un altro computer o come backup).</p>
+    </div>
+  </details>
+
+  <div class="alerts" id="alertsContainer"></div>
+
+  <div class="section">
+    <h2>Farmaci <span class="hint">scorte e stato riordino</span></h2>
+    <div class="med-grid" id="medGrid"></div>
+    <div style="margin-top:14px;">
+      <button class="btn" id="btnAddMed">+ Aggiungi farmaco</button>
+    </div>
+  </div>
+
+  <div class="section hidden" id="formSection">
+    <h2 id="formTitle">Nuovo farmaco</h2>
+    <form class="med-form" id="medForm">
+      <input type="hidden" id="medId">
+      <div>
+        <label>Nome farmaco</label>
+        <input type="text" id="fNome" required placeholder="es. Cardioaspirin">
+      </div>
+      <div>
+        <label>Unità di misura</label>
+        <input type="text" id="fUnita" required placeholder="es. compresse, ml, capsule">
+      </div>
+      <div>
+        <label>Dose per assunzione (in unità)</label>
+        <input type="number" id="fDose" min="0" step="0.5" required placeholder="es. 1">
+      </div>
+      <div>
+        <label>Assunzioni al giorno</label>
+        <input type="number" id="fFrequenza" min="0" step="0.5" required placeholder="es. 2">
+      </div>
+      <div>
+        <label>Unità per confezione (opzionale)</label>
+        <input type="number" id="fConfezione" min="0" step="1" placeholder="es. 30">
+      </div>
+      <div>
+        <label>Soglia di preavviso (giorni)</label>
+        <input type="number" id="fSoglia" min="1" step="1" value="14">
+      </div>
+      <div>
+        <label>Scorta attuale (in unità)</label>
+        <input type="number" id="fScorta" min="0" step="0.5" required placeholder="es. 20">
+      </div>
+      <div>
+        <label>Riferita alla data</label>
+        <input type="date" id="fData" required>
+      </div>
+      <div>
+        <label>Tipo</label>
+        <select id="fTipo">
+          <option value="standalone">Indipendente</option>
+          <option value="principale">Principale (capofila di un gruppo)</option>
+          <option value="associato">Associato a un principale</option>
+        </select>
+      </div>
+      <div id="fPrincipaleWrap" class="hidden">
+        <label>Collegato al principale</label>
+        <select id="fPrincipale"></select>
+      </div>
+      <div class="full">
+        <label>Medico prescrittore / note (opzionale)</label>
+        <input type="text" id="fMedico" placeholder="es. Dr. Rossi, medico di base">
+      </div>
+      <div class="full">
+        <label>Note aggiuntive (opzionale)</label>
+        <textarea id="fNote" placeholder="es. richiede piano terapeutico, disponibile solo in farmacia ospedaliera..."></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn">Salva</button>
+        <button type="button" class="btn ghost" id="btnCancelForm">Annulla</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="section">
+    <h2>Impostazioni</h2>
+    <div class="settings-row">
+      <div class="field">
+        <label>Soglia di preavviso predefinita (giorni)</label>
+        <input type="number" id="setSogliaDefault" min="1" step="1">
+      </div>
+      <div class="field">
+        <label>Margine extra per farmaci associati (giorni)</label>
+        <input type="number" id="setMargine" min="0" step="1">
+      </div>
+      <div>
+        <button class="btn secondary" id="btnSaveSettings">Salva impostazioni</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Promemoria per il medico</h2>
+    <p class="med-sub" style="margin-top:-6px; margin-bottom:12px;">Genera un testo con i farmaci attualmente da riordinare, pronto da copiare, modificare e inviare tu stesso al medico o al portale. Il tool non invia nulla in automatico.</p>
+    <button class="btn" id="btnGenReminder">Genera promemoria</button>
+    <div id="reminderBlock" class="hidden" style="margin-top:14px;">
+      <textarea id="reminderOutput"></textarea>
+      <div class="reminder-actions no-print">
+        <button class="btn secondary small" id="btnCopyReminder">Copia negli appunti</button>
+        <button class="btn secondary small" id="btnPrintReminder">Stampa / Salva come PDF</button>
+      </div>
+    </div>
+    <div id="printArea" class="hidden"></div>
+  </div>
+
+  <div class="section">
+    <h2>Notifiche</h2>
+    <p class="med-sub" style="margin-top:-6px; margin-bottom:12px;">Attiva le notifiche per ricevere un avviso di sistema quando apri l'app e ci sono farmaci da riordinare. Nota: essendo un'app web, l'avviso parte quando apri l'app — non è garantito un controllo periodico a app chiusa come farebbe un'app nativa.</p>
+    <button class="btn secondary" id="btnEnableNotif">Attiva notifiche</button>
+    <span class="med-sub" id="notifStatus" style="margin-left:10px;"></span>
+  </div>
+
+  <div class="section">
+    <h2>Backup dati</h2>
+    <div class="backup-row">
+      <button class="btn secondary" id="btnExport">Esporta backup (JSON)</button>
+      <label class="btn ghost" style="cursor:pointer;">
+        Importa backup
+        <input type="file" id="importFile" accept="application/json" class="hidden">
+      </label>
+      <span class="med-sub" id="lastSavedInfo"></span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "farmaciTrackerData_v1";
+
+  var defaultData = {
+    settings: { sogliaDefault: 14, margineGruppo: 5 },
+    medications: []
+  };
+
+  var data = loadData();
+
+  function loadData(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return JSON.parse(JSON.stringify(defaultData));
+      var parsed = JSON.parse(raw);
+      if(!parsed.settings) parsed.settings = defaultData.settings;
+      if(!parsed.medications) parsed.medications = [];
+      return parsed;
+    }catch(e){
+      console.warn("Impossibile leggere i dati salvati, riparto da zero.", e);
+      return JSON.parse(JSON.stringify(defaultData));
+    }
+  }
+
+  function saveData(){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      document.getElementById("lastSavedInfo").textContent =
+        "Ultimo salvataggio: " + new Date().toLocaleString("it-IT");
+    }catch(e){
+      alert("Attenzione: non è stato possibile salvare i dati nel browser (" + e.message + "). Esporta un backup manualmente per non perdere le modifiche.");
+    }
+  }
+
+  function uid(){
+    return "m" + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+  }
+
+  function todayMidnight(){
+    var d = new Date();
+    d.setHours(0,0,0,0);
+    return d;
+  }
+
+  function parseDateInput(str){
+    // str is "YYYY-MM-DD"
+    var parts = str.split("-").map(Number);
+    return new Date(parts[0], parts[1]-1, parts[2]);
+  }
+
+  function daysBetween(a,b){
+    var MS = 86400000;
+    return Math.round((b - a)/MS);
+  }
+
+  function fmtDate(d){
+    return d.toLocaleDateString("it-IT", {day:"2-digit", month:"2-digit", year:"numeric"});
+  }
+
+  function computeStatus(med){
+    var consumoGiornaliero = (parseFloat(med.dose)||0) * (parseFloat(med.frequenza)||0);
+    var dataRif = parseDateInput(med.dataRiferimento);
+    var oggi = todayMidnight();
+    var giorniTrascorsi = Math.max(0, daysBetween(dataRif, oggi));
+    var scortaResidua = (parseFloat(med.scorta)||0) - consumoGiornaliero * giorniTrascorsi;
+    if(scortaResidua < 0) scortaResidua = 0;
+    var giorniResidui = consumoGiornaliero > 0 ? (scortaResidua / consumoGiornaliero) : Infinity;
+    var dataEsaurimento = new Date(oggi.getTime());
+    if(isFinite(giorniResidui)) dataEsaurimento.setDate(dataEsaurimento.getDate() + Math.floor(giorniResidui));
+    return {
+      consumoGiornaliero: consumoGiornaliero,
+      scortaResidua: scortaResidua,
+      giorniResidui: giorniResidui,
+      dataEsaurimento: dataEsaurimento
+    };
+  }
+
+  function getStatuses(){
+    // returns map id -> {status, alertIndividuale, alertBundle, principaleTriggered, ...}
+    var statuses = {};
+    data.medications.forEach(function(m){
+      statuses[m.id] = computeStatus(m);
+    });
+    var result = {};
+    data.medications.forEach(function(m){
+      var st = statuses[m.id];
+      var soglia = parseFloat(m.soglia) || data.settings.sogliaDefault;
+      var alertIndividuale = st.giorniResidui <= soglia;
+      var alertBundle = false;
+      var principaleNome = null;
+      if(m.tipo === "associato" && m.principaleId && statuses[m.principaleId]){
+        var pMed = data.medications.find(function(x){ return x.id === m.principaleId; });
+        var pSt = statuses[m.principaleId];
+        var pSoglia = pMed ? (parseFloat(pMed.soglia) || data.settings.sogliaDefault) : data.settings.sogliaDefault;
+        var principaleTriggered = pSt.giorniResidui <= pSoglia;
+        var margine = data.settings.margineGruppo || 0;
+        if(principaleTriggered && st.giorniResidui <= (pSoglia + margine)){
+          alertBundle = true;
+        }
+        if(pMed) principaleNome = pMed.nome;
+      }
+      result[m.id] = {
+        calc: st,
+        soglia: soglia,
+        alertIndividuale: alertIndividuale,
+        alertBundle: alertBundle,
+        alert: alertIndividuale || alertBundle,
+        principaleNome: principaleNome
+      };
+    });
+    return result;
+  }
+
+  function render(){
+    document.getElementById("todayBadge").textContent = "Oggi: " + fmtDate(new Date());
+    document.getElementById("setSogliaDefault").value = data.settings.sogliaDefault;
+    document.getElementById("setMargine").value = data.settings.margineGruppo;
+
+    var statuses = getStatuses();
+    renderAlerts(statuses);
+    renderMedGrid(statuses);
+    renderPrincipaleOptions();
+    saveData();
+    maybeNotify(statuses);
+  }
+
+  var notifiedThisLoad = false;
+  function maybeNotify(statuses){
+    if(notifiedThisLoad) return;
+    if(typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    var alerting = data.medications.filter(function(m){ return statuses[m.id].alert; });
+    if(alerting.length === 0) return;
+    notifiedThisLoad = true;
+    var title = alerting.length === 1 ? "Farmaco da riordinare" : (alerting.length + " farmaci da riordinare");
+    var body = alerting.map(function(m){ return m.nome; }).join(", ");
+    if(navigator.serviceWorker && navigator.serviceWorker.ready){
+      navigator.serviceWorker.ready.then(function(reg){
+        reg.showNotification(title, { body: body, icon: "icons/icon-192.png" });
+      });
+    } else {
+      new Notification(title, { body: body, icon: "icons/icon-192.png" });
+    }
+  }
+
+  document.getElementById("btnEnableNotif").addEventListener("click", function(){
+    if(typeof Notification === "undefined"){
+      document.getElementById("notifStatus").textContent = "Notifiche non supportate da questo browser.";
+      return;
+    }
+    Notification.requestPermission().then(function(perm){
+      var statusEl = document.getElementById("notifStatus");
+      if(perm === "granted"){
+        statusEl.textContent = "Notifiche attive.";
+        notifiedThisLoad = false;
+        maybeNotify(getStatuses());
+      } else {
+        statusEl.textContent = "Notifiche non consentite (puoi cambiarlo nelle impostazioni del browser/telefono).";
+      }
+    });
+  });
+
+  if("serviceWorker" in navigator){
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("service-worker.js").catch(function(err){
+        console.warn("Registrazione service worker fallita:", err);
+      });
+    });
+  }
+
+  function renderAlerts(statuses){
+    var container = document.getElementById("alertsContainer");
+    container.innerHTML = "";
+    var alerting = data.medications.filter(function(m){ return statuses[m.id].alert; });
+    if(alerting.length === 0){
+      if(data.medications.length > 0){
+        var ok = document.createElement("div");
+        ok.className = "no-alerts";
+        ok.textContent = "✓ Nessun farmaco sotto soglia al momento. Tutte le scorte sono sufficienti.";
+        container.appendChild(ok);
+      }
+      return;
+    }
+    alerting.forEach(function(m){
+      var st = statuses[m.id];
+      var box = document.createElement("div");
+      box.className = "alert-box";
+      var giorni = isFinite(st.calc.giorniResidui) ? Math.floor(st.calc.giorniResidui) : "∞";
+      var reason = st.alertIndividuale
+        ? "Sotto la soglia individuale di " + st.soglia + " giorni."
+        : "Incluso nel promemoria perché il principale \"" + st.principaleNome + "\" ha raggiunto la sua soglia.";
+      box.innerHTML = "<strong>" + escapeHtml(m.nome) + " — riordinare (" + giorni + " giorni residui stimati)</strong>" +
+        "<span class='why'>" + escapeHtml(reason) + "</span>";
+      container.appendChild(box);
+    });
+  }
+
+  function renderMedGrid(statuses){
+    var grid = document.getElementById("medGrid");
+    grid.innerHTML = "";
+    if(data.medications.length === 0){
+      grid.innerHTML = "<div class='empty-state'>Nessun farmaco inserito. Usa \"+ Aggiungi farmaco\" per iniziare.</div>";
+      return;
+    }
+    data.medications.forEach(function(m){
+      var st = statuses[m.id];
+      var card = document.createElement("div");
+      card.className = "med-card" + (st.alertIndividuale ? " status-alert" : (st.alertBundle ? " status-bundle" : ""));
+
+      var tagLabel = m.tipo === "principale" ? "Principale" : (m.tipo === "associato" ? "Associato" : "");
+      var subParts = [];
+      subParts.push(m.dose + " " + m.unita + " × " + m.frequenza + "/giorno");
+      if(m.tipo === "associato" && st.principaleNome) subParts.push("collegato a " + st.principaleNome);
+      if(m.medico) subParts.push(m.medico);
+
+      var giorniResiduiTxt = isFinite(st.calc.giorniResidui) ? Math.floor(st.calc.giorniResidui) : "∞";
+      var scortaTxt = (Math.round(st.calc.scortaResidua*10)/10) + " " + m.unita;
+      var badgeClass = st.alertIndividuale ? "alert" : (st.alertBundle ? "warn" : "ok");
+      var badgeLabel = st.alertIndividuale ? "Da riordinare" : (st.alertBundle ? "Incluso nel gruppo" : "OK");
+
+      card.innerHTML =
+        "<div class='med-main'>" +
+          "<span class='med-name'>" + escapeHtml(m.nome) + "</span>" +
+          (tagLabel ? "<span class='med-tag'>" + tagLabel + "</span>" : "") +
+          "<div class='med-sub'>" + escapeHtml(subParts.join(" · ")) + "</div>" +
+          "<div class='med-sub'>Esaurimento stimato: " + fmtDate(st.calc.dataEsaurimento) + "</div>" +
+        "</div>" +
+        "<div class='med-stats'>" +
+          "<div class='stat'><div class='num'>" + scortaTxt + "</div><div class='lbl'>scorta stimata oggi</div></div>" +
+          "<div class='stat'><div class='num'>" + giorniResiduiTxt + "</div><div class='lbl'>giorni residui</div></div>" +
+          "<div class='stat'><span class='badge " + badgeClass + "'>" + badgeLabel + "</span></div>" +
+        "</div>" +
+        "<div class='med-actions'>" +
+          "<button class='btn secondary small' data-action='restock' data-id='" + m.id + "'>Segna riordinato</button>" +
+          "<button class='btn ghost small' data-action='edit' data-id='" + m.id + "'>Modifica</button>" +
+          "<button class='btn danger small' data-action='delete' data-id='" + m.id + "'>Elimina</button>" +
+        "</div>";
+      grid.appendChild(card);
+    });
+  }
+
+  function renderPrincipaleOptions(){
+    var sel = document.getElementById("fPrincipale");
+    var currentVal = sel.value;
+    sel.innerHTML = "";
+    data.medications.filter(function(m){ return m.tipo === "principale"; }).forEach(function(m){
+      var opt = document.createElement("option");
+      opt.value = m.id;
+      opt.textContent = m.nome;
+      sel.appendChild(opt);
+    });
+    sel.value = currentVal;
+  }
+
+  function escapeHtml(str){
+    if(str === undefined || str === null) return "";
+    return String(str).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  // ---- Form handling ----
+  var formSection = document.getElementById("formSection");
+  var medForm = document.getElementById("medForm");
+
+  document.getElementById("btnAddMed").addEventListener("click", function(){
+    openForm(null);
+  });
+
+  document.getElementById("btnCancelForm").addEventListener("click", function(){
+    formSection.classList.add("hidden");
+  });
+
+  document.getElementById("fTipo").addEventListener("change", function(){
+    document.getElementById("fPrincipaleWrap").classList.toggle("hidden", this.value !== "associato");
+  });
+
+  function openForm(medId){
+    renderPrincipaleOptions();
+    if(medId){
+      var m = data.medications.find(function(x){ return x.id === medId; });
+      document.getElementById("formTitle").textContent = "Modifica farmaco";
+      document.getElementById("medId").value = m.id;
+      document.getElementById("fNome").value = m.nome;
+      document.getElementById("fUnita").value = m.unita;
+      document.getElementById("fDose").value = m.dose;
+      document.getElementById("fFrequenza").value = m.frequenza;
+      document.getElementById("fConfezione").value = m.confezione || "";
+      document.getElementById("fSoglia").value = m.soglia || data.settings.sogliaDefault;
+      document.getElementById("fScorta").value = m.scorta;
+      document.getElementById("fData").value = m.dataRiferimento;
+      document.getElementById("fTipo").value = m.tipo;
+      document.getElementById("fPrincipale").value = m.principaleId || "";
+      document.getElementById("fMedico").value = m.medico || "";
+      document.getElementById("fNote").value = m.note || "";
+      document.getElementById("fPrincipaleWrap").classList.toggle("hidden", m.tipo !== "associato");
+    } else {
+      medForm.reset();
+      document.getElementById("medId").value = "";
+      document.getElementById("formTitle").textContent = "Nuovo farmaco";
+      document.getElementById("fSoglia").value = data.settings.sogliaDefault;
+      document.getElementById("fData").value = new Date().toISOString().slice(0,10);
+      document.getElementById("fPrincipaleWrap").classList.add("hidden");
+    }
+    formSection.classList.remove("hidden");
+    formSection.scrollIntoView({behavior:"smooth", block:"start"});
+  }
+
+  medForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    var id = document.getElementById("medId").value || uid();
+    var tipo = document.getElementById("fTipo").value;
+    var med = {
+      id: id,
+      nome: document.getElementById("fNome").value.trim(),
+      unita: document.getElementById("fUnita").value.trim(),
+      dose: parseFloat(document.getElementById("fDose").value),
+      frequenza: parseFloat(document.getElementById("fFrequenza").value),
+      confezione: document.getElementById("fConfezione").value ? parseFloat(document.getElementById("fConfezione").value) : null,
+      soglia: document.getElementById("fSoglia").value ? parseFloat(document.getElementById("fSoglia").value) : data.settings.sogliaDefault,
+      scorta: parseFloat(document.getElementById("fScorta").value),
+      dataRiferimento: document.getElementById("fData").value,
+      tipo: tipo,
+      principaleId: tipo === "associato" ? document.getElementById("fPrincipale").value : null,
+      medico: document.getElementById("fMedico").value.trim(),
+      note: document.getElementById("fNote").value.trim()
+    };
+    var existingIdx = data.medications.findIndex(function(x){ return x.id === id; });
+    if(existingIdx >= 0){ data.medications[existingIdx] = med; } else { data.medications.push(med); }
+    formSection.classList.add("hidden");
+    render();
+  });
+
+  document.getElementById("medGrid").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-action]");
+    if(!btn) return;
+    var id = btn.getAttribute("data-id");
+    var action = btn.getAttribute("data-action");
+    if(action === "edit"){
+      openForm(id);
+    } else if(action === "delete"){
+      var m = data.medications.find(function(x){ return x.id === id; });
+      var linked = data.medications.filter(function(x){ return x.principaleId === id; });
+      var msg = "Eliminare \"" + m.nome + "\"?";
+      if(linked.length > 0) msg += " Attenzione: " + linked.length + " farmaco/i associato/i perderanno il collegamento al principale.";
+      if(confirm(msg)){
+        data.medications = data.medications.filter(function(x){ return x.id !== id; });
+        data.medications.forEach(function(x){ if(x.principaleId === id){ x.principaleId = null; x.tipo = "standalone"; } });
+        render();
+      }
+    } else if(action === "restock"){
+      var med = data.medications.find(function(x){ return x.id === id; });
+      var nuova = prompt("Nuova scorta di \"" + med.nome + "\" (in " + med.unita + "), riferita a oggi:", "");
+      if(nuova === null) return;
+      var val = parseFloat(nuova.replace(",", "."));
+      if(isNaN(val) || val < 0){ alert("Valore non valido."); return; }
+      med.scorta = val;
+      med.dataRiferimento = new Date().toISOString().slice(0,10);
+      render();
+    }
+  });
+
+  // ---- Settings ----
+  document.getElementById("btnSaveSettings").addEventListener("click", function(){
+    var s = parseFloat(document.getElementById("setSogliaDefault").value);
+    var m = parseFloat(document.getElementById("setMargine").value);
+    if(!isNaN(s) && s > 0) data.settings.sogliaDefault = s;
+    if(!isNaN(m) && m >= 0) data.settings.margineGruppo = m;
+    render();
+  });
+
+  // ---- Reminder generation ----
+  document.getElementById("btnGenReminder").addEventListener("click", function(){
+    var statuses = getStatuses();
+    var alerting = data.medications.filter(function(x){ return statuses[x.id].alert; });
+    var lines = [];
+    lines.push("PROMEMORIA RICHIESTA RICETTA / RIORDINO FARMACI");
+    lines.push("Data: " + fmtDate(new Date()));
+    lines.push("");
+    lines.push("Paziente: ______________________   Data di nascita: __________");
+    lines.push("");
+    if(alerting.length === 0){
+      lines.push("Nessun farmaco risulta attualmente sotto soglia di riordino.");
+    } else {
+      lines.push("Farmaci per cui richiedo il rinnovo/riordino:");
+      lines.push("");
+      alerting.forEach(function(m, idx){
+        var st = statuses[m.id];
+        var giorni = isFinite(st.calc.giorniResidui) ? Math.floor(st.calc.giorniResidui) : "n/d";
+        lines.push((idx+1) + ") " + m.nome);
+        lines.push("   Posologia: " + m.dose + " " + m.unita + " x " + m.frequenza + " volte al giorno");
+        lines.push("   Scorta residua stimata: " + Math.round(st.calc.scortaResidua*10)/10 + " " + m.unita + " (circa " + giorni + " giorni)");
+        if(m.medico) lines.push("   Riferimento: " + m.medico);
+        if(m.note) lines.push("   Note: " + m.note);
+        lines.push("");
+      });
+    }
+    lines.push("Grazie,");
+    lines.push("______________________");
+    var text = lines.join("\n");
+    document.getElementById("reminderOutput").value = text;
+    document.getElementById("reminderBlock").classList.remove("hidden");
+  });
+
+  document.getElementById("btnCopyReminder").addEventListener("click", function(){
+    var ta = document.getElementById("reminderOutput");
+    ta.select();
+    try{
+      document.execCommand("copy");
+      alert("Testo copiato negli appunti.");
+    }catch(e){
+      navigator.clipboard && navigator.clipboard.writeText(ta.value);
+    }
+  });
+
+  document.getElementById("btnPrintReminder").addEventListener("click", function(){
+    var printArea = document.getElementById("printArea");
+    var text = document.getElementById("reminderOutput").value;
+    printArea.innerHTML = "<pre style='font-family:Arial, sans-serif; font-size:14px; white-space:pre-wrap;'>" + escapeHtml(text) + "</pre>";
+    printArea.classList.remove("hidden");
+    window.print();
+    printArea.classList.add("hidden");
+  });
+
+  // ---- Backup ----
+  document.getElementById("btnExport").addEventListener("click", function(){
+    var blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "backup-farmaci-" + new Date().toISOString().slice(0,10) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById("importFile").addEventListener("change", function(e){
+    var file = e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(evt){
+      try{
+        var imported = JSON.parse(evt.target.result);
+        if(!imported.medications) throw new Error("Formato non riconosciuto");
+        if(confirm("Importare questo backup? I dati attuali salvati in questo browser verranno sovrascritti.")){
+          data = imported;
+          if(!data.settings) data.settings = defaultData.settings;
+          render();
+        }
+      }catch(err){
+        alert("File non valido: " + err.message);
+      }
+      e.target.value = "";
+    };
+    reader.readAsText(file);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
