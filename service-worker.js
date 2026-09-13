@@ -1,7 +1,7 @@
 // Service worker: rende l'app disponibile offline dopo la prima apertura.
 // Nessun dato del paziente passa da qui: cache solo i file dell'app (guscio statico).
 
-var CACHE_NAME = "farmaci-app-shell-v1";
+var CACHE_NAME = "farmaci-app-shell-v2";
 var APP_SHELL = [
   "./",
   "./index.html",
