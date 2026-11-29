@@ -5,30 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gestione Scorte Farmaci</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#2f7d6e">
+<meta name="theme-color" content="#FDF0D4">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#f4f6f5;
+    --bg:#FDF0D4;
     --card:#ffffff;
-    --ink:#1f2d2a;
-    --muted:#5b6b67;
-    --line:#dfe6e3;
-    --accent:#2f7d6e;
-    --accent-dark:#245e53;
-    --ok-bg:#e6f4ee;
-    --ok-ink:#1f7a52;
-    --warn-bg:#fdf1de;
-    --warn-ink:#9a6a13;
-    --alert-bg:#fbe9e7;
-    --alert-ink:#b3401f;
-    --shadow: 0 1px 3px rgba(20,30,28,0.08), 0 1px 2px rgba(20,30,28,0.06);
+    --ink:#1E1E1E;
+    --muted:#6E6454;
+    --line:#EDDFC3;
+    --accent:#F27F6B;
+    --accent-ink:#1E1E1E;
+    --accent-dark:#B14A2E;
+    --ok-bg:#ffffff;
+    --ok-ink:#1E1E1E;
+    --warn-bg:#FBF0D9;
+    --warn-ink:#8A5F10;
+    --alert-bg:#F6E3DB;
+    --alert-ink:#B14A2E;
+    --shadow: 0 1px 3px rgba(30,20,10,0.07), 0 1px 2px rgba(30,20,10,0.05);
   }
   *{box-sizing:border-box;}
   body{
     margin:0; padding:0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background:var(--bg);
     color:var(--ink);
     line-height:1.45;
@@ -40,8 +44,8 @@
     padding:18px 4px 14px; margin-bottom:6px;
   }
   .topbar .logo{
-    width:42px; height:42px; border-radius:12px; background:var(--accent);
-    display:flex; align-items:center; justify-content:center; font-size:1.3rem; flex-shrink:0;
+    width:44px; height:44px; border-radius:50%; background:#ffffff;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
     box-shadow:var(--shadow);
   }
   .topbar .titles{flex:1; min-width:0;}
@@ -55,28 +59,28 @@
 
   .fab{
     position:fixed; right:20px; bottom:calc(20px + env(safe-area-inset-bottom, 0px));
-    width:58px; height:58px; border-radius:50%; background:var(--accent); color:#fff;
+    width:58px; height:58px; border-radius:50%; background:var(--accent); color:var(--accent-ink);
     border:none; font-size:1.8rem; line-height:1; cursor:pointer;
-    box-shadow:0 4px 14px rgba(36,94,83,0.35); z-index:20;
+    box-shadow:0 4px 14px rgba(242,127,107,0.4); z-index:20;
     display:flex; align-items:center; justify-content:center;
   }
-  .fab:hover{background:var(--accent-dark);}
+  .fab:hover{background:var(--accent-dark); color:var(--accent-ink);}
   .fab:active{transform:scale(0.96);}
 
   .alerts{margin-bottom:22px;}
   .alert-box{
-    background:var(--alert-bg); color:var(--alert-ink); border:1px solid #f3c8bd;
-    border-radius:10px; padding:14px 16px; margin-bottom:10px; font-size:0.94rem;
+    background:var(--alert-bg); color:var(--alert-ink); border:1px solid #EAC4B4;
+    border-radius:14px; padding:14px 16px; margin-bottom:10px; font-size:0.94rem;
   }
   .alert-box strong{display:block; margin-bottom:4px; font-size:0.98rem;}
-  .alert-box .why{color:#8a4326; font-size:0.85rem;}
+  .alert-box .why{color:#8E3A22; font-size:0.85rem;}
   .no-alerts{
-    background:var(--ok-bg); color:var(--ok-ink); border:1px solid #bfe3d1;
-    border-radius:10px; padding:14px 16px; font-size:0.94rem;
+    background:#fff; color:var(--ok-ink); border:1px solid var(--line);
+    border-radius:14px; padding:14px 16px; font-size:0.94rem;
   }
 
   .section{
-    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    background:var(--card); border:1px solid var(--line); border-radius:18px;
     padding:18px 20px; margin-bottom:20px; box-shadow:var(--shadow);
   }
   .section h2{font-size:1.05rem; margin:0 0 14px; display:flex; align-items:center; justify-content:space-between; gap:10px;}
@@ -84,29 +88,29 @@
 
   .btn{
     display:inline-flex; align-items:center; gap:6px;
-    background:var(--accent); color:#fff; border:none; border-radius:8px;
+    background:var(--accent); color:var(--accent-ink); border:none; border-radius:10px;
     padding:9px 14px; font-size:0.88rem; cursor:pointer; font-weight:600;
   }
-  .btn:hover{background:var(--accent-dark);}
-  .btn.secondary{background:#fff; color:var(--accent); border:1px solid var(--accent);}
-  .btn.secondary:hover{background:#eef7f4;}
+  .btn:hover{background:var(--accent-dark); color:var(--accent-ink);}
+  .btn.secondary{background:#fff; color:var(--accent-dark); border:1px solid var(--accent);}
+  .btn.secondary:hover{background:#FBEFE9;}
   .btn.ghost{background:transparent; color:var(--muted); border:1px solid var(--line);}
-  .btn.ghost:hover{background:#f0f2f1;}
-  .btn.danger{background:#fff; color:#b3401f; border:1px solid #f0b8a8;}
-  .btn.danger:hover{background:#fbe9e7;}
+  .btn.ghost:hover{background:#F3E9D6;}
+  .btn.danger{background:#fff; color:var(--accent-dark); border:1px solid #E8B9A5;}
+  .btn.danger:hover{background:var(--alert-bg);}
   .btn.small{padding:6px 10px; font-size:0.8rem;}
 
   .med-list{display:flex; flex-direction:column; gap:8px;}
   .med-item{
-    position:relative; border:1px solid var(--line); border-radius:12px; background:#fff; overflow:hidden;
+    position:relative; border:1px solid var(--line); border-radius:16px; background:#fff; overflow:hidden;
   }
   .med-item::before{
-    content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--ok-ink); opacity:0.55;
+    content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:transparent;
   }
-  .med-item.status-alert::before{background:var(--alert-ink); opacity:0.85;}
-  .med-item.status-bundle::before{background:var(--warn-ink); opacity:0.85;}
-  .med-item.status-alert{background:#fffaf9;}
-  .med-item.status-bundle{background:#fffcf6;}
+  .med-item.status-alert::before{background:var(--alert-ink);}
+  .med-item.status-bundle::before{background:var(--warn-ink);}
+  .med-item.status-alert{background:#FEFAF8;}
+  .med-item.status-bundle{background:#FFFCF4;}
 
   .med-row{
     display:flex; align-items:center; gap:8px; padding:12px 12px 12px 16px; cursor:pointer; user-select:none;
@@ -123,21 +127,21 @@
 
   .med-tag{
     display:inline-block; font-size:0.7rem; font-weight:600; letter-spacing:0.02em;
-    text-transform:uppercase; color:var(--muted); background:#eef1f0; border-radius:6px;
+    text-transform:uppercase; color:var(--muted); background:#F3E9D6; border-radius:6px;
     padding:2px 7px; margin-left:8px; vertical-align:middle;
   }
   .med-sub{color:var(--muted); font-size:0.85rem; margin-top:2px;}
   .stock-bar{
-    width:100%; height:6px; border-radius:4px; background:#eceeed; margin-top:9px; max-width:280px; overflow:hidden;
+    width:100%; height:6px; border-radius:4px; background:#F1E6D0; margin-top:9px; max-width:280px; overflow:hidden;
   }
-  .stock-bar-fill{height:100%; border-radius:4px; background:var(--ok-ink); transition:width .2s;}
+  .stock-bar-fill{height:100%; border-radius:4px; background:#8FAE7C; transition:width .2s;}
   .stock-bar-fill.warn{background:var(--warn-ink);}
   .stock-bar-fill.alert{background:var(--alert-ink);}
   .badge{
     display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:20px; font-size:0.78rem; font-weight:600;
   }
   .badge::before{content:""; width:7px; height:7px; border-radius:50%; background:currentColor;}
-  .badge.ok{background:var(--ok-bg); color:var(--ok-ink);}
+  .badge.ok{background:var(--line); color:var(--ok-ink);}
   .badge.warn{background:var(--warn-bg); color:var(--warn-ink);}
   .badge.alert{background:var(--alert-bg); color:var(--alert-ink);}
   .med-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;}
@@ -163,6 +167,30 @@
   .settings-row .field{min-width:180px;}
   .settings-row label{display:block; font-size:0.82rem; color:var(--muted); margin-bottom:4px;}
   .settings-row input{width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-size:0.92rem;}
+
+  .day-picker{display:flex; gap:6px; flex-wrap:wrap;}
+  .day-picker label{
+    display:flex; align-items:center; justify-content:center; width:40px; height:34px;
+    border:1px solid var(--line); border-radius:8px; font-size:0.78rem; color:var(--muted);
+    cursor:pointer; user-select:none; background:#fff; margin:0;
+  }
+  .day-picker input{display:none;}
+  .day-picker input:checked + span{color:var(--accent-ink);}
+  .day-picker label:has(input:checked){background:var(--accent); border-color:var(--accent); color:var(--accent-ink);}
+  .orari-list{display:flex; flex-direction:column; gap:8px;}
+  .orario-row{display:flex; gap:8px; align-items:center;}
+  .orario-row input[type=time]{flex:0 0 auto; width:auto;}
+  .orario-row .btn{flex:0 0 auto;}
+  #btnAddOrario{align-self:flex-start; margin-top:4px;}
+
+  .week-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:10px;}
+  @media (max-width:760px){ .week-grid{grid-template-columns:repeat(2,1fr);} }
+  .week-day{border:1px solid var(--line); border-radius:14px; padding:10px 12px; background:#fff;}
+  .week-day.is-today{border-color:var(--accent); background:#FCE7E1;}
+  .week-day h3{font-size:0.85rem; margin:0 0 8px; color:var(--ink);}
+  .week-day .dose-line{font-size:0.8rem; color:var(--muted); margin-bottom:5px; display:flex; gap:6px;}
+  .week-day .dose-line .time{font-weight:700; color:var(--accent-dark); flex:0 0 auto;}
+  .week-day .empty{font-size:0.8rem; color:var(--muted); font-style:italic;}
 
   #reminderOutput{
     width:100%; min-height:220px; border:1px solid var(--line); border-radius:8px;
@@ -190,7 +218,11 @@
 <div class="wrap">
 
   <div class="topbar">
-    <div class="logo">💊</div>
+    <div class="logo" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path d="M12 3a9 9 0 1 0 6.4 2.64" stroke="#F27F6B" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
     <div class="titles">
       <h1>Scorte Farmaci</h1>
       <p class="subtitle">Posologia, scorte e promemoria di riordino</p>
@@ -205,6 +237,8 @@
       <p><strong>Somministrazioni settimanali:</strong> per farmaci come il Mounjaro, imposta "Ogni" su Settimana e indica quante assunzioni a settimana — il calcolo dei giorni di copertura tiene conto automaticamente della cadenza.</p>
       <p><strong>Elenco farmaci:</strong> la lista mostra solo nome, scorta e giorni di copertura, ordinata dal farmaco più urgente. Tocca una riga per aprire il dettaglio completo (posologia, note, azioni).</p>
       <p><strong>Reintegro:</strong> quando ritiri una nuova confezione in farmacia, usa "Reintegro" nel dettaglio del farmaco e indica solo la quantità ritirata — verrà sommata automaticamente a quanto risulta ancora presente, senza bisogno di ricalcolare la scorta totale a mano.</p>
+      <p><strong>Orari e riepilogo settimanale:</strong> in ciascuna scheda farmaco puoi indicare i giorni della settimana in cui si assume (utile soprattutto per i farmaci settimanali) e uno o più orari indicativi. Il "Riepilogo settimanale" li raggruppa in una vista Lunedì-Domenica di cosa assumere e quando.</p>
+      <p><strong>Promemoria per orario:</strong> con le notifiche attive, l'app avvisa quando è l'ora di un'assunzione programmata, finché resta aperta in primo piano (vedi i limiti nella sezione Notifiche qui sotto).</p>
       <p><strong>Promemoria singolo:</strong> ogni farmaco genera un avviso quando i suoi giorni residui scendono sotto la soglia impostata (default 14 giorni).</p>
       <p><strong>Farmaci associati:</strong> puoi collegare un farmaco "associato" a un farmaco "principale" (es. stesso gruppo terapeutico, stessa ricetta). Quando il principale raggiunge la sua soglia (es. 14gg), il tool include nello stesso promemoria anche gli associati che hanno una scorta residua entro soglia + margine (default 5gg, quindi 19gg). Un associato con più margine di così non viene incluso, ma verrà comunque segnalato singolarmente quando arriverà lui stesso a 14gg.</p>
       <p><strong>Dati:</strong> tutto resta salvato solo nel browser in cui apri questo file (localStorage), nulla viene inviato altrove. Usa "Esporta backup" regolarmente per avere una copia dei dati (es. per spostarli su un altro computer o come backup).</p>
@@ -216,6 +250,12 @@
   <div class="section">
     <h2>Farmaci <span class="hint">scorte e stato riordino</span></h2>
     <div class="med-list" id="medGrid"></div>
+  </div>
+
+  <div class="section">
+    <h2>Riepilogo settimanale <span class="hint">cosa assumere, giorno per giorno</span></h2>
+    <p class="med-sub" style="margin-top:-6px; margin-bottom:12px;">Costruito dagli orari impostati in ciascuna scheda farmaco. I farmaci senza orario impostato non compaiono qui.</p>
+    <div class="week-grid" id="weekGrid"></div>
   </div>
 
   <button class="fab no-print" id="btnAddMed" aria-label="Aggiungi farmaco" title="Aggiungi farmaco">+</button>
@@ -287,6 +327,15 @@
         <label>Note aggiuntive (opzionale)</label>
         <textarea id="fNote" placeholder="es. richiede piano terapeutico, disponibile solo in farmacia ospedaliera..."></textarea>
       </div>
+      <div class="full">
+        <label>Giorni di assunzione <span style="font-weight:400;">(per i farmaci settimanali, seleziona il/i giorno/i)</span></label>
+        <div class="day-picker" id="dayPicker"></div>
+      </div>
+      <div class="full">
+        <label>Orari indicativi (opzionale) <span style="font-weight:400;">— usati per il riepilogo settimanale e i promemoria</span></label>
+        <div class="orari-list" id="orariList"></div>
+        <button type="button" class="btn ghost small" id="btnAddOrario">+ Aggiungi orario</button>
+      </div>
       <div class="form-actions">
         <button type="submit" class="btn">Salva</button>
         <button type="button" class="btn ghost" id="btnCancelForm">Annulla</button>
@@ -327,7 +376,7 @@
 
   <div class="section">
     <h2>Notifiche</h2>
-    <p class="med-sub" style="margin-top:-6px; margin-bottom:12px;">Attiva le notifiche per ricevere un avviso di sistema quando apri l'app e ci sono farmaci da riordinare. Nota: essendo un'app web, l'avviso parte quando apri l'app — non è garantito un controllo periodico a app chiusa come farebbe un'app nativa.</p>
+    <p class="med-sub" style="margin-top:-6px; margin-bottom:12px;">Attiva le notifiche per ricevere un avviso quando ci sono farmaci da riordinare, e un promemoria quando è l'ora di assumere un farmaco (in base agli orari impostati in ciascuna scheda). <strong>Limite importante:</strong> essendo un'app web senza un server dietro, i promemoria per orario funzionano solo mentre questa pagina è aperta in primo piano sul telefono (il controllo riordino invece parte anche solo riaprendo l'app). Su iPhone in particolare, se chiudi l'app o blocchi lo schermo il promemoria non parte: tienila aperta in background nei momenti critici, oppure continua a fare affidamento su una sveglia dedicata per gli orari più importanti.</p>
     <button class="btn secondary" id="btnEnableNotif">Attiva notifiche</button>
     <span class="med-sub" id="notifStatus" style="margin-left:10px;"></span>
   </div>
@@ -371,6 +420,69 @@
     sel.appendChild(altro);
   }
 
+  // Giorni della settimana. value = JS Date.getDay() (0=Domenica..6=Sabato).
+  // L'ordine di visualizzazione è invece Lunedì->Domenica, più naturale per un calendario italiano.
+  var DAY_DEFS = [
+    {value:1, label:"Lu", full:"Lunedì"},
+    {value:2, label:"Ma", full:"Martedì"},
+    {value:3, label:"Me", full:"Mercoledì"},
+    {value:4, label:"Gi", full:"Giovedì"},
+    {value:5, label:"Ve", full:"Venerdì"},
+    {value:6, label:"Sa", full:"Sabato"},
+    {value:0, label:"Do", full:"Domenica"}
+  ];
+
+  function populateDayPicker(){
+    var wrap = document.getElementById("dayPicker");
+    wrap.innerHTML = "";
+    DAY_DEFS.forEach(function(d){
+      var label = document.createElement("label");
+      label.innerHTML = "<input type='checkbox' class='day-check' value='" + d.value + "'><span>" + d.label + "</span>";
+      wrap.appendChild(label);
+    });
+  }
+
+  function getCheckedDays(){
+    return Array.prototype.slice.call(document.querySelectorAll(".day-check:checked")).map(function(c){ return parseInt(c.value, 10); });
+  }
+
+  function setCheckedDays(arr){
+    var set = {};
+    (arr || []).forEach(function(v){ set[v] = true; });
+    document.querySelectorAll(".day-check").forEach(function(c){ c.checked = !!set[parseInt(c.value,10)]; });
+  }
+
+  // ---- Orari indicativi ----
+  function addOrarioRow(value){
+    var list = document.getElementById("orariList");
+    var row = document.createElement("div");
+    row.className = "orario-row";
+    row.innerHTML = "<input type='time' class='orario-input' value='" + (value || "") + "'>" +
+      "<button type='button' class='btn ghost small' data-remove-orario='1'>✕</button>";
+    list.appendChild(row);
+  }
+
+  document.getElementById("orariList").addEventListener("click", function(e){
+    var btn = e.target.closest("[data-remove-orario]");
+    if(btn){ btn.closest(".orario-row").remove(); }
+  });
+
+  document.getElementById("btnAddOrario").addEventListener("click", function(){
+    addOrarioRow("");
+  });
+
+  function collectOrariFromForm(){
+    var vals = Array.prototype.slice.call(document.querySelectorAll(".orario-input"))
+      .map(function(i){ return i.value; })
+      .filter(function(v){ return !!v; });
+    // dedup e ordina
+    vals = vals.filter(function(v, idx){ return vals.indexOf(v) === idx; });
+    vals.sort();
+    return vals;
+  }
+
+  populateDayPicker();
+
   var defaultData = {
     settings: { sogliaDefault: 14, margineGruppo: 5 },
     medications: []
@@ -396,6 +508,8 @@
       delete m.frequenza;
     }
     if(!m.freqUnita) m.freqUnita = "giorno";
+    if(!Array.isArray(m.orari)) m.orari = [];
+    if(!Array.isArray(m.giorniSettimana)) m.giorniSettimana = [];
     return m;
   }
 
@@ -451,6 +565,23 @@
 
   function fmtDate(d){
     return d.toLocaleDateString("it-IT", {day:"2-digit", month:"2-digit", year:"numeric"});
+  }
+
+  function pad2(n){
+    return (n < 10 ? "0" : "") + n;
+  }
+
+  // Un farmaco "si applica" in un certo giorno della settimana (0=Dom..6=Sab) se:
+  // - ha dei giorni espliciti impostati ed il giorno è tra quelli, oppure
+  // - non ha giorni espliciti impostati (nessuna selezione) ed è a frequenza giornaliera
+  //   (in tal caso si assume tutti i giorni, comportamento di default retrocompatibile).
+  // Un farmaco settimanale senza giorno impostato non compare mai nel riepilogo/promemoria:
+  // l'utente deve indicare esplicitamente in quale giorno lo assume.
+  function medAppliesOnDay(m, dow){
+    if(m.giorniSettimana && m.giorniSettimana.length > 0){
+      return m.giorniSettimana.indexOf(dow) >= 0;
+    }
+    return m.freqUnita !== "settimana";
   }
 
   function dailyFreq(med){
@@ -529,10 +660,91 @@
     var statuses = getStatuses();
     renderAlerts(statuses);
     renderMedList(statuses);
+    renderWeeklySummary();
     renderPrincipaleOptions();
     saveData();
     maybeNotify(statuses);
+    checkDoseReminders();
   }
+
+  function renderWeeklySummary(){
+    var grid = document.getElementById("weekGrid");
+    grid.innerHTML = "";
+    var todayDow = new Date().getDay();
+    var medsConOrari = data.medications.filter(function(m){ return m.orari && m.orari.length > 0; });
+
+    DAY_DEFS.forEach(function(d){
+      var col = document.createElement("div");
+      col.className = "week-day" + (d.value === todayDow ? " is-today" : "");
+      var entries = [];
+      medsConOrari.forEach(function(m){
+        if(!medAppliesOnDay(m, d.value)) return;
+        m.orari.forEach(function(ora){
+          entries.push({ ora: ora, nome: m.nome, dose: m.dose, unita: m.unita });
+        });
+      });
+      entries.sort(function(a,b){ return a.ora < b.ora ? -1 : (a.ora > b.ora ? 1 : 0); });
+
+      var html = "<h3>" + d.full + (d.value === todayDow ? " · oggi" : "") + "</h3>";
+      if(entries.length === 0){
+        html += "<div class='empty'>Nessun farmaco con orario impostato.</div>";
+      } else {
+        entries.forEach(function(e){
+          html += "<div class='dose-line'><span class='time'>" + escapeHtml(e.ora) + "</span><span>" + escapeHtml(e.nome) + " (" + e.dose + " " + escapeHtml(e.unita) + ")</span></div>";
+        });
+      }
+      col.innerHTML = html;
+      grid.appendChild(col);
+    });
+  }
+
+  // ---- Promemoria per orario di assunzione ----
+  var REMINDERS_KEY = "farmaciRemindersFired_v1";
+
+  function loadFiredReminders(){
+    var todayStr = new Date().toISOString().slice(0,10);
+    try{
+      var raw = JSON.parse(localStorage.getItem(REMINDERS_KEY) || "null");
+      if(raw && raw.date === todayStr) return raw;
+    }catch(e){}
+    return { date: todayStr, fired: {} };
+  }
+
+  function saveFiredReminders(obj){
+    try{ localStorage.setItem(REMINDERS_KEY, JSON.stringify(obj)); }catch(e){}
+  }
+
+  function checkDoseReminders(){
+    if(typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    var now = new Date();
+    var nowHHMM = pad2(now.getHours()) + ":" + pad2(now.getMinutes());
+    var dow = now.getDay();
+    var store = loadFiredReminders();
+    var any = false;
+    data.medications.forEach(function(m){
+      if(!m.orari || m.orari.length === 0) return;
+      if(!medAppliesOnDay(m, dow)) return;
+      m.orari.forEach(function(ora){
+        if(ora !== nowHHMM) return;
+        var key = m.id + "|" + ora;
+        if(store.fired[key]) return;
+        store.fired[key] = true;
+        any = true;
+        var title = "È ora di assumere: " + m.nome;
+        var body = m.dose + " " + m.unita + (m.medico ? " · " + m.medico : "");
+        if(navigator.serviceWorker && navigator.serviceWorker.ready){
+          navigator.serviceWorker.ready.then(function(reg){
+            reg.showNotification(title, { body: body, icon: "icons/icon-192.png" });
+          });
+        } else {
+          new Notification(title, { body: body, icon: "icons/icon-192.png" });
+        }
+      });
+    });
+    if(any) saveFiredReminders(store);
+  }
+
+  setInterval(checkDoseReminders, 20000);
 
   var notifiedThisLoad = false;
   function maybeNotify(statuses){
@@ -563,6 +775,7 @@
         statusEl.textContent = "Notifiche attive.";
         notifiedThisLoad = false;
         maybeNotify(getStatuses());
+        checkDoseReminders();
       } else {
         statusEl.textContent = "Notifiche non consentite (puoi cambiarlo nelle impostazioni del browser/telefono).";
       }
@@ -723,6 +936,13 @@
     document.getElementById("fPrincipaleWrap").classList.toggle("hidden", this.value !== "associato");
   });
 
+  // Solo per un farmaco nuovo (non ancora salvato): cambiando la cadenza aggiorna
+  // la selezione di default dei giorni, senza toccare farmaci già configurati.
+  document.getElementById("fFreqUnita").addEventListener("change", function(){
+    if(document.getElementById("medId").value) return;
+    setCheckedDays(this.value === "settimana" ? [] : DAY_DEFS.map(function(d){ return d.value; }));
+  });
+
   populateUnitSelect();
   document.getElementById("fUnita").addEventListener("change", function(){
     document.getElementById("fUnitaAltroWrap").classList.toggle("hidden", this.value !== "altro");
@@ -756,6 +976,9 @@
       document.getElementById("fMedico").value = m.medico || "";
       document.getElementById("fNote").value = m.note || "";
       document.getElementById("fPrincipaleWrap").classList.toggle("hidden", m.tipo !== "associato");
+      setCheckedDays(m.giorniSettimana);
+      document.getElementById("orariList").innerHTML = "";
+      (m.orari || []).forEach(function(ora){ addOrarioRow(ora); });
     } else {
       medForm.reset();
       document.getElementById("medId").value = "";
@@ -765,6 +988,9 @@
       document.getElementById("fPrincipaleWrap").classList.add("hidden");
       document.getElementById("fUnitaAltroWrap").classList.add("hidden");
       document.getElementById("fUnita").selectedIndex = 0;
+      document.getElementById("orariList").innerHTML = "";
+      // Default: farmaci giornalieri -> tutti i giorni selezionati; farmaci settimanali -> nessuno (l'utente sceglie).
+      setCheckedDays(document.getElementById("fFreqUnita").value === "settimana" ? [] : DAY_DEFS.map(function(d){ return d.value; }));
     }
     formSection.classList.remove("hidden");
     formSection.scrollIntoView({behavior:"smooth", block:"start"});
@@ -790,7 +1016,9 @@
       tipo: tipo,
       principaleId: tipo === "associato" ? document.getElementById("fPrincipale").value : null,
       medico: document.getElementById("fMedico").value.trim(),
-      note: document.getElementById("fNote").value.trim()
+      note: document.getElementById("fNote").value.trim(),
+      giorniSettimana: getCheckedDays(),
+      orari: collectOrariFromForm()
     };
     var existingIdx = data.medications.findIndex(function(x){ return x.id === id; });
     if(existingIdx >= 0){ data.medications[existingIdx] = med; } else { data.medications.push(med); }
