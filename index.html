@@ -183,14 +183,22 @@
   .orario-row .btn{flex:0 0 auto;}
   #btnAddOrario{align-self:flex-start; margin-top:4px;}
 
-  .week-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:10px;}
-  @media (max-width:760px){ .week-grid{grid-template-columns:repeat(2,1fr);} }
-  .week-day{border:1px solid var(--line); border-radius:14px; padding:10px 12px; background:#fff;}
-  .week-day.is-today{border-color:var(--accent); background:#FCE7E1;}
-  .week-day h3{font-size:0.85rem; margin:0 0 8px; color:var(--ink);}
-  .week-day .dose-line{font-size:0.8rem; color:var(--muted); margin-bottom:5px; display:flex; gap:6px;}
-  .week-day .dose-line .time{font-weight:700; color:var(--accent-dark); flex:0 0 auto;}
-  .week-day .empty{font-size:0.8rem; color:var(--muted); font-style:italic;}
+  .wk-section-label{font-size:0.72rem; font-weight:600; letter-spacing:0.03em; text-transform:uppercase; color:var(--ink); margin:18px 0 2px;}
+  .wk-section-label:first-child{margin-top:0;}
+  .wk-section-hint{font-size:0.78rem; color:var(--muted); margin:0 0 10px;}
+  .wk-routine-card{background:#fff; border:1px solid var(--line); border-radius:16px; padding:2px 16px;}
+  .wk-routine-row{display:flex; gap:14px; padding:12px 0; border-bottom:1px solid var(--line);}
+  .wk-routine-row:last-child{border-bottom:none;}
+  .wk-routine-row .time{width:46px; flex:0 0 auto; font-weight:700; font-size:0.86rem; color:var(--ink);}
+  .wk-routine-row .meds{flex:1; min-width:0; font-size:0.85rem; color:var(--ink); line-height:1.5;}
+  .wk-exception-card{background:var(--warn-bg); border-radius:14px; padding:12px 14px; margin-bottom:8px;}
+  .wk-exception-card.is-today{background:#fff; border:1.5px solid var(--accent);}
+  .wk-exception-card:last-child{margin-bottom:0;}
+  .wk-exception-card .day-row{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  .wk-exception-card .day{font-size:0.88rem; font-weight:600; color:var(--ink);}
+  .wk-exception-card .meds{font-size:0.8rem; color:var(--muted); margin-top:3px; line-height:1.5;}
+  .wk-exception-card .meds b{color:var(--accent-dark);}
+  .wk-exception-badge{font-size:0.68rem; font-weight:700; color:var(--accent-dark); background:transparent; white-space:nowrap;}
 
   #reminderOutput{
     width:100%; min-height:220px; border:1px solid var(--line); border-radius:8px;
@@ -253,9 +261,9 @@
   </div>
 
   <div class="section">
-    <h2>Riepilogo settimanale <span class="hint">cosa assumere, giorno per giorno</span></h2>
-    <p class="med-sub" style="margin-top:-6px; margin-bottom:12px;">Costruito dagli orari impostati in ciascuna scheda farmaco. I farmaci senza orario impostato non compaiono qui.</p>
-    <div class="week-grid" id="weekGrid"></div>
+    <h2>Riepilogo settimanale <span class="hint">routine ed eccezioni</span></h2>
+    <p class="med-sub" style="margin-top:-6px; margin-bottom:12px;">Costruito dagli orari e dai giorni impostati in ciascuna scheda farmaco. I farmaci senza orario impostato non compaiono qui.</p>
+    <div id="weekSummary"></div>
   </div>
 
   <button class="fab no-print" id="btnAddMed" aria-label="Aggiungi farmaco" title="Aggiungi farmaco">+</button>
@@ -667,35 +675,88 @@
     checkDoseReminders();
   }
 
+  function startOfWeekMonday(d){
+    var day = d.getDay();
+    var diff = (day === 0 ? -6 : 1 - day);
+    var monday = new Date(d);
+    monday.setDate(d.getDate() + diff);
+    monday.setHours(0,0,0,0);
+    return monday;
+  }
+
+  // Riepilogo settimanale come "routine + eccezioni": i farmaci con orario che si
+  // applicano tutti e 7 i giorni finiscono nella routine fissa (raggruppati per
+  // orario); quelli che si applicano solo in alcuni giorni (es. i settimanali)
+  // finiscono tra le eccezioni, elencate giorno per giorno. Evita di ripetere
+  // 7 volte la stessa lista quando la posologia non cambia da un giorno all'altro.
   function renderWeeklySummary(){
-    var grid = document.getElementById("weekGrid");
-    grid.innerHTML = "";
+    var container = document.getElementById("weekSummary");
     var todayDow = new Date().getDay();
+    var monday = startOfWeekMonday(new Date());
     var medsConOrari = data.medications.filter(function(m){ return m.orari && m.orari.length > 0; });
 
-    DAY_DEFS.forEach(function(d){
-      var col = document.createElement("div");
-      col.className = "week-day" + (d.value === todayDow ? " is-today" : "");
-      var entries = [];
-      medsConOrari.forEach(function(m){
-        if(!medAppliesOnDay(m, d.value)) return;
-        m.orari.forEach(function(ora){
-          entries.push({ ora: ora, nome: m.nome, dose: m.dose, unita: m.unita });
-        });
-      });
-      entries.sort(function(a,b){ return a.ora < b.ora ? -1 : (a.ora > b.ora ? 1 : 0); });
+    var routineByTime = {};
+    var exceptionsByDow = {};
 
-      var html = "<h3>" + d.full + (d.value === todayDow ? " · oggi" : "") + "</h3>";
-      if(entries.length === 0){
-        html += "<div class='empty'>Nessun farmaco con orario impostato.</div>";
-      } else {
-        entries.forEach(function(e){
-          html += "<div class='dose-line'><span class='time'>" + escapeHtml(e.ora) + "</span><span>" + escapeHtml(e.nome) + " (" + e.dose + " " + escapeHtml(e.unita) + ")</span></div>";
-        });
-      }
-      col.innerHTML = html;
-      grid.appendChild(col);
+    medsConOrari.forEach(function(m){
+      var daysApplying = DAY_DEFS.filter(function(d){ return medAppliesOnDay(m, d.value); }).map(function(d){ return d.value; });
+      if(daysApplying.length === 0) return;
+      var isRoutine = daysApplying.length === 7;
+      m.orari.forEach(function(ora){
+        if(isRoutine){
+          if(!routineByTime[ora]) routineByTime[ora] = [];
+          routineByTime[ora].push(m);
+        } else {
+          daysApplying.forEach(function(dow){
+            if(!exceptionsByDow[dow]) exceptionsByDow[dow] = [];
+            exceptionsByDow[dow].push({ ora: ora, med: m });
+          });
+        }
+      });
     });
+
+    var html = "";
+    var routineTimes = Object.keys(routineByTime).sort();
+
+    html += "<div class='wk-section-label'>La tua routine</div>";
+    if(routineTimes.length === 0){
+      html += "<p class='wk-section-hint'>Nessun farmaco con orario impostato che ricorre tutti i giorni.</p>";
+    } else {
+      html += "<p class='wk-section-hint'>Uguale tutti i giorni, Lunedì–Domenica</p>";
+      html += "<div class='wk-routine-card'>";
+      routineTimes.forEach(function(ora){
+        var medsTxt = routineByTime[ora].map(function(m){ return escapeHtml(m.nome); }).join(" · ");
+        html += "<div class='wk-routine-row'><div class='time'>" + escapeHtml(ora) + "</div><div class='meds'>" + medsTxt + "</div></div>";
+      });
+      html += "</div>";
+    }
+
+    var hasExceptions = Object.keys(exceptionsByDow).length > 0;
+    html += "<div class='wk-section-label'>Eccezioni di questa settimana</div>";
+    if(!hasExceptions){
+      html += "<p class='wk-section-hint'>Nessuna eccezione: con orario impostato c'è solo la routine qui sopra.</p>";
+    } else {
+      html += "<p class='wk-section-hint'>Farmaci non giornalieri, con il giorno in cui cadono</p>";
+      DAY_DEFS.forEach(function(d){
+        var entries = exceptionsByDow[d.value];
+        if(!entries || entries.length === 0) return;
+        entries.sort(function(a,b){ return a.ora < b.ora ? -1 : (a.ora > b.ora ? 1 : 0); });
+        var dateObj = new Date(monday);
+        var offset = (d.value === 0) ? 6 : d.value - 1;
+        dateObj.setDate(monday.getDate() + offset);
+        var isToday = d.value === todayDow;
+        var medsTxt = entries.map(function(e){
+          return "<b>" + escapeHtml(e.ora) + "</b> " + escapeHtml(e.med.nome);
+        }).join(" · ");
+        html += "<div class='wk-exception-card" + (isToday ? " is-today" : "") + "'>" +
+          "<div class='day-row'><span class='day'>" + d.full + " " + dateObj.toLocaleDateString("it-IT", {day:"numeric", month:"long"}) + "</span>" +
+          (isToday ? "<span class='wk-exception-badge'>OGGI</span>" : "") + "</div>" +
+          "<div class='meds'>" + medsTxt + "</div>" +
+        "</div>";
+      });
+    }
+
+    container.innerHTML = html;
   }
 
   // ---- Promemoria per orario di assunzione ----
