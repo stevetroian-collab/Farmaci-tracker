@@ -1,0 +1,21 @@
+{
+  "name": "scorte-farmaci",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scorte Farmaci - PWA + app Android (Capacitor)",
+  "scripts": {
+    "build": "node scripts/copy-web.js",
+    "sync": "npm run build && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/local-notifications": "^8.3.1",
+    "@capacitor/preferences": "^8.0.1",
+    "@capacitor/share": "^8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3"
+  }
+}

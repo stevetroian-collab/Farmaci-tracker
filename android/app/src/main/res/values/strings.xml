@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Scorte Farmaci</string>
+    <string name="title_activity_main">Scorte Farmaci</string>
+    <string name="package_name">it.stevetroian.scortefarmaci</string>
+    <string name="custom_url_scheme">it.stevetroian.scortefarmaci</string>
+</resources>

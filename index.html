@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Gestione Scorte Farmaci</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#FDF0D4">
@@ -36,6 +36,9 @@
     background:var(--bg);
     color:var(--ink);
     line-height:1.45;
+    /* Nell'app Android le barre di sistema sono sovrapposte: Capacitor fornisce le misure. Sul web valgono 0. */
+    padding-top: var(--safe-area-inset-top, 0px);
+    padding-bottom: var(--safe-area-inset-bottom, 0px);
   }
   .wrap{max-width:980px; margin:0 auto; padding:0 18px 90px;}
 
@@ -246,11 +249,11 @@
       <p><strong>Elenco farmaci:</strong> la lista mostra solo nome, scorta e giorni di copertura, ordinata dal farmaco più urgente. Tocca una riga per aprire il dettaglio completo (posologia, note, azioni).</p>
       <p><strong>Reintegro:</strong> quando ritiri una nuova confezione in farmacia, usa "Reintegro" nel dettaglio del farmaco e indica solo la quantità ritirata — verrà sommata automaticamente a quanto risulta ancora presente, senza bisogno di ricalcolare la scorta totale a mano.</p>
       <p><strong>Orari e riepilogo settimanale:</strong> in ciascuna scheda farmaco puoi indicare i giorni della settimana in cui si assume (utile soprattutto per i farmaci settimanali) e uno o più orari indicativi. Il "Riepilogo settimanale" li raggruppa in una vista Lunedì-Domenica di cosa assumere e quando.</p>
-      <p><strong>Promemoria per orario:</strong> con le notifiche attive, l'app avvisa quando è l'ora di un'assunzione programmata, finché resta aperta in primo piano (vedi i limiti nella sezione Notifiche qui sotto).</p>
-      <p><strong>Promemoria anche ad app chiusa:</strong> dal "Riepilogo settimanale" puoi esportare un file da importare una volta in Calendario (iPhone) o Google Calendar (Android). Da quel momento gli avvisi arrivano dal sistema operativo, non serve più tenere questa pagina aperta. Sono promemoria fissi sull'orario: se cambi dosaggi o orari, rigenera e reimporta il file.</p>
+      <p id="infoPromemoria"><strong>Promemoria per orario:</strong> con le notifiche attive, l'app avvisa quando è l'ora di un'assunzione programmata, finché resta aperta in primo piano (vedi i limiti nella sezione Notifiche qui sotto).</p>
+      <p id="infoIcs"><strong>Promemoria anche ad app chiusa:</strong> dal "Riepilogo settimanale" puoi esportare un file da importare una volta in Calendario (iPhone) o Google Calendar (Android). Da quel momento gli avvisi arrivano dal sistema operativo, non serve più tenere questa pagina aperta. Sono promemoria fissi sull'orario: se cambi dosaggi o orari, rigenera e reimporta il file.</p>
       <p><strong>Promemoria singolo:</strong> ogni farmaco genera un avviso quando i suoi giorni residui scendono sotto la soglia impostata (default 14 giorni).</p>
       <p><strong>Farmaci associati:</strong> puoi collegare un farmaco "associato" a un farmaco "principale" (es. stesso gruppo terapeutico, stessa ricetta). Quando il principale raggiunge la sua soglia (es. 14gg), il tool include nello stesso promemoria anche gli associati che hanno una scorta residua entro soglia + margine (default 5gg, quindi 19gg). Un associato con più margine di così non viene incluso, ma verrà comunque segnalato singolarmente quando arriverà lui stesso a 14gg.</p>
-      <p><strong>Dati:</strong> tutto resta salvato solo nel browser in cui apri questo file (localStorage), nulla viene inviato altrove. Usa "Esporta backup" regolarmente per avere una copia dei dati (es. per spostarli su un altro computer o come backup).</p>
+      <p id="infoDati"><strong>Dati:</strong> tutto resta salvato solo nel browser in cui apri questo file (localStorage), nulla viene inviato altrove. Usa "Esporta backup" regolarmente per avere una copia dei dati (es. per spostarli su un altro computer o come backup).</p>
     </div>
   </details>
 
@@ -389,9 +392,10 @@
 
   <div class="section">
     <h2>Notifiche</h2>
-    <p class="med-sub" style="margin-top:-6px; margin-bottom:12px;">Attiva le notifiche per ricevere un avviso quando ci sono farmaci da riordinare, e un promemoria quando è l'ora di assumere un farmaco (in base agli orari impostati in ciascuna scheda). <strong>Limite importante:</strong> essendo un'app web senza un server dietro, i promemoria per orario funzionano solo mentre questa pagina è aperta in primo piano sul telefono (il controllo riordino invece parte anche solo riaprendo l'app). Su iPhone in particolare, se chiudi l'app o blocchi lo schermo il promemoria non parte: tienila aperta in background nei momenti critici, oppure continua a fare affidamento su una sveglia dedicata per gli orari più importanti.</p>
+    <p class="med-sub" id="notifInfo" style="margin-top:-6px; margin-bottom:12px;">Attiva le notifiche per ricevere un avviso quando ci sono farmaci da riordinare, e un promemoria quando è l'ora di assumere un farmaco (in base agli orari impostati in ciascuna scheda). <strong>Limite importante:</strong> essendo un'app web senza un server dietro, i promemoria per orario funzionano solo mentre questa pagina è aperta in primo piano sul telefono (il controllo riordino invece parte anche solo riaprendo l'app). Su iPhone in particolare, se chiudi l'app o blocchi lo schermo il promemoria non parte: tienila aperta in background nei momenti critici, oppure continua a fare affidamento su una sveglia dedicata per gli orari più importanti.</p>
     <button class="btn secondary" id="btnEnableNotif">Attiva notifiche</button>
     <span class="med-sub" id="notifStatus" style="margin-left:10px;"></span>
+    <div id="nativeNotifExtra" class="hidden" style="margin-top:10px;"></div>
   </div>
 
   <div class="section">
@@ -413,6 +417,18 @@
   "use strict";
 
   var STORAGE_KEY = "farmaciTrackerData_v1";
+
+  // ---- Piattaforma: browser (PWA) oppure app Android (Capacitor) ----
+  // Nel browser window.Capacitor non esiste e tutto funziona come prima.
+  // Nell'app, capacitor.js (aggiunto solo nella copia impacchettata) dà accesso ai plugin nativi.
+  var CapRT = window.Capacitor;
+  var IS_NATIVE = !!(CapRT && CapRT.isNativePlatform && CapRT.isNativePlatform());
+  var Native = IS_NATIVE ? {
+    LN: CapRT.registerPlugin("LocalNotifications"),
+    Prefs: CapRT.registerPlugin("Preferences"),
+    FS: CapRT.registerPlugin("Filesystem"),
+    Share: CapRT.registerPlugin("Share")
+  } : null;
 
   var UNIT_OPTIONS = [
     "compresse", "capsule", "compresse rivestite", "bustine", "fiale",
@@ -547,7 +563,14 @@
 
   function saveData(){
     try{
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      var json = JSON.stringify(data);
+      localStorage.setItem(STORAGE_KEY, json);
+      if(IS_NATIVE){
+        // Copia di sicurezza nello storage nativo di Android (SharedPreferences),
+        // più robusto del localStorage della WebView.
+        Native.Prefs.set({ key: STORAGE_KEY, value: json }).catch(function(e){ console.warn("Preferences:", e); });
+        scheduleNativeSoon();
+      }
       document.getElementById("lastSavedInfo").textContent =
         "Ultimo salvataggio: " + new Date().toLocaleString("it-IT");
     }catch(e){
@@ -895,11 +918,29 @@
     lines.push("END:VCALENDAR");
     var icsContent = lines.join("\r\n") + "\r\n";
 
-    var blob = new Blob([icsContent], {type:"text/calendar;charset=utf-8"});
+    deliverFile("promemoria-farmaci.ics", icsContent, "text/calendar;charset=utf-8");
+  }
+
+  // Salva un file generato dall'app. Nel browser: download classico.
+  // Nell'app Android i download da blob non funzionano: il file viene scritto
+  // nella cache dell'app e aperto il menu "Condividi" (Drive, Gmail, File, ecc.).
+  function deliverFile(filename, content, mime){
+    if(IS_NATIVE){
+      Native.FS.writeFile({ path: filename, data: content, directory: "CACHE", encoding: "utf8" })
+        .then(function(res){
+          return Native.Share.share({ title: filename, files: [res.uri], dialogTitle: "Salva o invia " + filename });
+        })
+        .catch(function(e){
+          if(e && /cancel/i.test(e.message || "")) return;
+          alert("Impossibile esportare il file: " + (e && e.message ? e.message : e));
+        });
+      return;
+    }
+    var blob = new Blob([content], {type: mime});
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     a.href = url;
-    a.download = "promemoria-farmaci.ics";
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -925,6 +966,7 @@
   }
 
   function checkDoseReminders(){
+    if(IS_NATIVE) return; // nell'app ci pensano le notifiche native programmate
     if(typeof Notification === "undefined" || Notification.permission !== "granted") return;
     var now = new Date();
     var nowHHMM = pad2(now.getHours()) + ":" + pad2(now.getMinutes());
@@ -959,6 +1001,7 @@
   var notifiedThisLoad = false;
   function maybeNotify(statuses){
     if(notifiedThisLoad) return;
+    if(IS_NATIVE) return; // nell'app il riordino è gestito dalle notifiche native
     if(typeof Notification === "undefined" || Notification.permission !== "granted") return;
     var alerting = data.medications.filter(function(m){ return statuses[m.id].alert; });
     if(alerting.length === 0) return;
@@ -975,6 +1018,7 @@
   }
 
   document.getElementById("btnEnableNotif").addEventListener("click", function(){
+    if(IS_NATIVE){ nativeEnableNotifications(); return; }
     if(typeof Notification === "undefined"){
       document.getElementById("notifStatus").textContent = "Notifiche non supportate da questo browser.";
       return;
@@ -992,7 +1036,7 @@
     });
   });
 
-  if("serviceWorker" in navigator){
+  if(!IS_NATIVE && "serviceWorker" in navigator){
     window.addEventListener("load", function(){
       navigator.serviceWorker.register("service-worker.js").catch(function(err){
         console.warn("Registrazione service worker fallita:", err);
@@ -1340,15 +1384,8 @@
 
   // ---- Backup ----
   document.getElementById("btnExport").addEventListener("click", function(){
-    var blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url;
-    a.download = "backup-farmaci-" + new Date().toISOString().slice(0,10) + ".json";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    deliverFile("backup-farmaci-" + new Date().toISOString().slice(0,10) + ".json",
+      JSON.stringify(data, null, 2), "application/json");
   });
 
   document.getElementById("importFile").addEventListener("change", function(e){
@@ -1373,7 +1410,238 @@
     reader.readAsText(file);
   });
 
-  render();
+  // ======================================================================
+  // ---- App Android: notifiche locali native e avvio ----
+  // Le notifiche vengono programmate sul telefono (AlarmManager di Android):
+  // arrivano anche ad app chiusa e dopo un riavvio, senza server e senza
+  // che nessun dato lasci il dispositivo. Si riprogrammano a ogni salvataggio.
+  // ======================================================================
+  var CHANNEL_ID = "farmaci";
+  var REORDER_HOUR = 9;          // ora degli avvisi di riordino
+  var REORDER_WINDOW_DAYS = 60;  // orizzonte di programmazione degli avvisi di riordino
+  var nativeScheduleTimer = null;
+  var nativeState = { display: "prompt", exact: null, scheduled: 0 };
+
+  function scheduleNativeSoon(){
+    clearTimeout(nativeScheduleTimer);
+    nativeScheduleTimer = setTimeout(scheduleNativeNotifications, 1200);
+  }
+
+  function hhmm(ora){
+    var p = ora.split(":");
+    return { h: parseInt(p[0],10), m: parseInt(p[1],10) };
+  }
+
+  function medsLine(meds){
+    return meds.map(function(m){ return m.nome + " (" + m.dose + " " + m.unita + ")"; }).join(" · ");
+  }
+
+  // Giorno (scostamento da oggi, >= 0) in cui un farmaco entra in "da riordinare",
+  // con la stessa logica di getStatuses(): soglia individuale + regola dei farmaci associati.
+  function reorderDayOffset(m, statuses){
+    var st = statuses[m.id];
+    var gr = st.calc.giorniResidui;
+    if(!isFinite(gr)) return null;
+    var own = Math.max(0, Math.ceil(gr - st.soglia));
+    if(m.tipo === "associato" && m.principaleId && statuses[m.principaleId]){
+      var pMed = data.medications.find(function(x){ return x.id === m.principaleId; });
+      var pSt = statuses[m.principaleId];
+      if(pMed && isFinite(pSt.calc.giorniResidui)){
+        var pDay = Math.max(0, Math.ceil(pSt.calc.giorniResidui - pSt.soglia));
+        var margine = data.settings.margineGruppo || 0;
+        if(gr - pDay <= pSt.soglia + margine) own = Math.min(own, pDay);
+      }
+    }
+    return own;
+  }
+
+  function buildNativeNotifications(){
+    var list = [];
+    var plan = computeWeeklyPlan();
+
+    // Assunzioni ogni giorno: una notifica giornaliera per orario (farmaci raggruppati)
+    Object.keys(plan.routineByTime).sort().forEach(function(ora){
+      var t = hhmm(ora);
+      list.push({
+        id: 1000 + t.h*60 + t.m,
+        title: "Farmaci delle " + ora,
+        body: medsLine(plan.routineByTime[ora]),
+        channelId: CHANNEL_ID, smallIcon: "ic_stat_farmaci", iconColor: "#B14A2E",
+        schedule: { on: { hour: t.h, minute: t.m }, allowWhileIdle: true }
+      });
+    });
+
+    // Assunzioni solo in alcuni giorni: una notifica settimanale per giorno+orario
+    Object.keys(plan.exceptionsByDow).forEach(function(dowStr){
+      var dow = parseInt(dowStr, 10);
+      var dayDef = DAY_DEFS.find(function(d){ return d.value === dow; });
+      var byOra = {};
+      plan.exceptionsByDow[dow].forEach(function(e){
+        (byOra[e.ora] = byOra[e.ora] || []).push(e.med);
+      });
+      Object.keys(byOra).sort().forEach(function(ora){
+        var t = hhmm(ora);
+        list.push({
+          id: 10000 + dow*1440 + t.h*60 + t.m,
+          title: "Farmaci delle " + ora + " (" + dayDef.full + ")",
+          body: medsLine(byOra[ora]),
+          channelId: CHANNEL_ID, smallIcon: "ic_stat_farmaci", iconColor: "#B14A2E",
+          // weekday nel plugin: 1=Domenica ... 7=Sabato
+          schedule: { on: { weekday: dow + 1, hour: t.h, minute: t.m }, allowWhileIdle: true }
+        });
+      });
+    });
+
+    // Riordino: dal giorno in cui un farmaco scende sotto soglia, un avviso alle 9:00
+    // ogni giorno (finché la scorta non viene aggiornata nell'app), un solo avviso
+    // per giorno con l'elenco di tutti i farmaci da riordinare.
+    var statuses = getStatuses();
+    var offsets = data.medications.map(function(m){
+      return { med: m, day: reorderDayOffset(m, statuses), st: statuses[m.id] };
+    }).filter(function(x){ return x.day !== null && x.day < REORDER_WINDOW_DAYS; });
+    var now = new Date();
+    for(var d = 0; d < REORDER_WINDOW_DAYS; d++){
+      var due = offsets.filter(function(x){ return x.day <= d; });
+      if(due.length === 0) continue;
+      var when = todayMidnight();
+      when.setDate(when.getDate() + d);
+      when.setHours(REORDER_HOUR, 0, 0, 0);
+      if(when <= now) continue;
+      list.push({
+        id: 50000 + d,
+        title: due.length === 1 ? "Da riordinare: " + due[0].med.nome : due.length + " farmaci da riordinare",
+        body: due.map(function(x){ return x.med.nome + " (finisce il " + fmtDate(x.st.calc.dataEsaurimento) + ")"; }).join(" · "),
+        channelId: CHANNEL_ID, smallIcon: "ic_stat_farmaci", iconColor: "#B14A2E",
+        schedule: { at: when, allowWhileIdle: true }
+      });
+    }
+    return list;
+  }
+
+  function scheduleNativeNotifications(){
+    if(!IS_NATIVE) return Promise.resolve();
+    var list = [];
+    return Native.LN.checkPermissions().then(function(p){
+      nativeState.display = p.display;
+      if(p.display !== "granted") return;
+      return Native.LN.getPending().then(function(res){
+        var old = (res.notifications || []).map(function(n){ return { id: n.id }; });
+        return old.length ? Native.LN.cancel({ notifications: old }) : null;
+      }).then(function(){
+        list = buildNativeNotifications();
+        return list.length ? Native.LN.schedule({ notifications: list }) : null;
+      }).then(function(){
+        nativeState.scheduled = list.filter(function(n){ return n.id < 50000; }).length;
+        nativeState.reorder = list.filter(function(n){ return n.id >= 50000; }).length > 0;
+      });
+    }).catch(function(e){
+      console.warn("Programmazione notifiche fallita:", e);
+      nativeState.error = e && e.message ? e.message : String(e);
+    }).then(updateNativeNotifUi);
+  }
+
+  function ensureChannel(){
+    return Native.LN.createChannel({
+      id: CHANNEL_ID,
+      name: "Promemoria farmaci",
+      description: "Orari di assunzione e avvisi di riordino",
+      importance: 5,
+      visibility: 1,
+      vibration: true
+    }).catch(function(e){ console.warn("Canale notifiche:", e); });
+  }
+
+  function refreshExactState(){
+    return Native.LN.checkExactNotificationSetting()
+      .then(function(r){ nativeState.exact = r.exact_alarm; })
+      .catch(function(){ nativeState.exact = null; });
+  }
+
+  function nativeEnableNotifications(){
+    Native.LN.requestPermissions().then(function(p){
+      nativeState.display = p.display;
+      if(p.display !== "granted"){ updateNativeNotifUi(); return; }
+      return ensureChannel().then(refreshExactState).then(scheduleNativeNotifications);
+    }).catch(function(e){
+      alert("Impossibile attivare le notifiche: " + (e && e.message ? e.message : e));
+    });
+  }
+
+  function updateNativeNotifUi(){
+    var statusEl = document.getElementById("notifStatus");
+    var extra = document.getElementById("nativeNotifExtra");
+    var btn = document.getElementById("btnEnableNotif");
+    var html = "";
+    if(nativeState.display === "granted"){
+      btn.textContent = "Aggiorna promemoria";
+      statusEl.textContent = "Notifiche attive · " + nativeState.scheduled + " promemoria di assunzione" +
+        (nativeState.reorder ? " + avvisi di riordino alle " + REORDER_HOUR + ":00." : ".");
+      if(nativeState.exact && nativeState.exact !== "granted"){
+        html += "<p class='med-sub'><strong>Orari precisi non consentiti:</strong> Android può ritardare i promemoria di qualche minuto. Per riceverli all'orario esatto consenti \"Sveglie e promemoria\".</p>" +
+          "<button class='btn secondary small' id='btnExactAlarm'>Consenti orari precisi</button> ";
+      }
+      html += "<p class='med-sub' style='margin-top:8px;'>Se le notifiche non arrivano ad app chiusa, escludi l'app dal risparmio energetico: Impostazioni › App › Scorte Farmaci › Batteria › Senza restrizioni.</p>";
+    } else if(nativeState.display === "denied"){
+      btn.textContent = "Riprova";
+      statusEl.textContent = "Notifiche bloccate: abilitale da Impostazioni › App › Scorte Farmaci › Notifiche.";
+    } else {
+      statusEl.textContent = "";
+    }
+    if(nativeState.error) html += "<p class='med-sub' style='color:var(--alert-ink);'>Errore: " + escapeHtml(nativeState.error) + "</p>";
+    extra.innerHTML = html;
+    extra.classList.toggle("hidden", !html);
+    var exactBtn = document.getElementById("btnExactAlarm");
+    if(exactBtn) exactBtn.addEventListener("click", function(){
+      Native.LN.changeExactNotificationSetting()
+        .then(function(r){ nativeState.exact = r.exact_alarm; })
+        .catch(function(){})
+        .then(scheduleNativeNotifications);
+    });
+  }
+
+  function adaptTextsForApp(){
+    document.getElementById("notifInfo").innerHTML = "Attiva le notifiche per ricevere i promemoria degli orari di assunzione (in base agli orari impostati in ciascuna scheda) e un avviso alle " + REORDER_HOUR + ":00 quando un farmaco va riordinato. Sono programmate sul telefono: <strong>arrivano anche ad app chiusa</strong> e dopo un riavvio, senza server e senza che i dati escano dal dispositivo. Si aggiornano da sole ogni volta che modifichi farmaci, orari o scorte.";
+    document.getElementById("infoPromemoria").innerHTML = "<strong>Promemoria per orario:</strong> con le notifiche attive, l'app avvisa all'ora di ogni assunzione programmata, anche se è chiusa.";
+    document.getElementById("infoIcs").innerHTML = "<strong>Esportazione in calendario:</strong> nell'app non serve, i promemoria arrivano già come notifiche. Resta disponibile se vuoi gli orari anche in Google Calendar.";
+    document.getElementById("infoDati").innerHTML = "<strong>Dati:</strong> tutto resta salvato solo su questo telefono, nulla viene inviato altrove. Usa \"Esporta backup\" regolarmente per avere una copia dei dati (es. per cambiare telefono o reinstallare l'app).";
+    var printBtn = document.getElementById("btnPrintReminder");
+    if(printBtn) printBtn.classList.add("hidden");
+  }
+
+  // Avvio dell'app: se il localStorage della WebView è vuoto (es. dopo una pulizia
+  // della cache) ma esiste la copia nativa, si ripristina da lì prima di disegnare.
+  function nativeBoot(){
+    adaptTextsForApp();
+    var restore = localStorage.getItem(STORAGE_KEY)
+      ? Promise.resolve()
+      : Native.Prefs.get({ key: STORAGE_KEY }).then(function(res){
+          if(res && res.value){
+            try{
+              var parsed = JSON.parse(res.value);
+              if(parsed && parsed.medications){
+                if(!parsed.settings) parsed.settings = defaultData.settings;
+                data = migrateData(parsed);
+              }
+            }catch(e){ console.warn("Copia nativa non leggibile:", e); }
+          }
+        }).catch(function(){});
+    return restore.then(function(){
+      return Native.LN.checkPermissions().then(function(p){
+        nativeState.display = p.display;
+        if(p.display === "granted") return ensureChannel().then(refreshExactState);
+      }).catch(function(){});
+    });
+  }
+
+  if(IS_NATIVE){
+    nativeBoot().then(render, render);
+    // Tornando nell'app (es. dalle impostazioni di sistema) ricalcola stato e promemoria.
+    document.addEventListener("visibilitychange", function(){
+      if(document.visibilityState === "visible") refreshExactState().then(render);
+    });
+  } else {
+    render();
+  }
 })();
 </script>
 </body>

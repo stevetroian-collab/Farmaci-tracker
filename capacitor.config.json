@@ -1,0 +1,19 @@
+{
+  "appId": "it.stevetroian.scortefarmaci",
+  "appName": "Scorte Farmaci",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#FDF0D4"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_farmaci",
+      "iconColor": "#B14A2E"
+    },
+    "SystemBars": {
+      "style": "LIGHT",
+      "insetsHandling": "css"
+    }
+  }
+}
