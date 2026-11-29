@@ -5,6 +5,9 @@ on:
     branches: [android, main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -62,3 +65,15 @@ jobs:
           name: ScorteFarmaci-${{ env.BUILD_TYPE }}-${{ github.run_number }}
           path: dist/*.apk
           retention-days: 30
+
+      # Solo per l'APK firmato: lo pubblica in una Release fissa, così si scarica
+      # direttamente dal telefono senza zip e senza login. L'APK non contiene dati personali.
+      - name: Pubblica l'APK firmato (link fisso per il telefono)
+        if: env.BUILD_TYPE == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp dist/*.apk dist/ScorteFarmaci.apk
+          gh release view app-android >/dev/null 2>&1 || \
+            gh release create app-android --target "$GITHUB_SHA" --title "Scorte Farmaci - app Android" --notes "APK firmato, aggiornato a ogni build."
+          gh release upload app-android dist/ScorteFarmaci.apk --clobber
